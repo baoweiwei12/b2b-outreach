@@ -3,14 +3,14 @@
   "configurations": [
     {
       "name": "workbench",
-      "runtimeExecutable": "bin/outreach",
+      "runtimeExecutable": "skills/b2b-outreach/scripts/outreach",
       "runtimeArgs": ["serve", "--port", "8765"],
       "port": 8765
     },
     {
       "name": "frontend-dev",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "app/frontend", "dev"],
+      "runtimeArgs": ["--dir", "frontend", "dev"],
       "port": 5173
     }
   ]

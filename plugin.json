@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "b2b-outreach",
+  "version": "0.3.0",
+  "description": "Daily, low-volume B2B prospecting and outreach from your own signed-in Chrome: find businesses, draft a personal message for each, approve every message in a local workbench, then send and log. Data stays on your computer.",
+  "author": {
+    "name": "baoweiwei12",
+    "url": "https://github.com/baoweiwei12"
+  },
+  "homepage": "https://github.com/baoweiwei12/b2b-outreach",
+  "repository": "https://github.com/baoweiwei12/b2b-outreach",
+  "license": "MIT",
+  "keywords": [
+    "outreach",
+    "prospecting",
+    "lead-generation",
+    "b2b",
+    "sales"
+  ]
+}

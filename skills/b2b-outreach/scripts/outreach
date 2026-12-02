@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# The b2b-outreach command line and workbench, shipped inside the skill folder.
+# First run: scripts/outreach setup        Help: scripts/outreach --help
+#
+# Needs uv (https://docs.astral.sh/uv/); uv brings its own Python and installs the rest.
+# Your campaigns and database live in $OUTREACH_HOME (default ~/b2b-outreach), never in the
+# skill folder, so updating or reinstalling the skill keeps them.
+set -euo pipefail
+
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+
+if ! command -v uv >/dev/null 2>&1; then
+  echo "uv is not installed. Install it with:  brew install uv" >&2
+  echo "  (or: curl -LsSf https://astral.sh/uv/install.sh | sh), then open a new terminal." >&2
+  exit 1
+fi
+
+export OUTREACH_HOME="${OUTREACH_HOME:-$HOME/b2b-outreach}"
+export OUTREACH_LAUNCHER="$SKILL_DIR/scripts/outreach"
+# One Python environment per installed copy of the skill, kept with the user's data.
+key="$(printf '%s' "$SKILL_DIR" | cksum | cut -d' ' -f1)"
+export UV_PROJECT_ENVIRONMENT="${OUTREACH_VENV:-$OUTREACH_HOME/.runtime/venv-$key}"
+
+exec uv run --quiet --frozen --project "$SKILL_DIR/backend" outreach "$@"

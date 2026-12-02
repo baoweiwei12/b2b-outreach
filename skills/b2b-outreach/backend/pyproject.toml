@@ -1,0 +1,32 @@
+[project]
+name = "outreach"
+version = "0.3.0"
+description = "Local B2B outreach workbench: leads, drafts, approvals and the send log"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "sqlalchemy>=2.0.36",
+    "alembic>=1.14",
+]
+
+[project.scripts]
+outreach = "outreach.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.28",
+    "httpx2>=2.17.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["outreach"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
