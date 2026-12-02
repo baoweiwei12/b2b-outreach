@@ -1,0 +1,383 @@
+/* 待批准: list and detail side by side (≥1024px); list, then a full-screen detail, below that. */
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.pane-list {
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+}
+.pane-detail {
+  min-height: 0;
+  overflow: hidden;
+}
+.list-caption {
+  padding: 10px 16px 6px;
+  color: var(--ink-4);
+  font-size: 12px;
+}
+
+/* ---- rows ---------------------------------------------------------------------------------- */
+
+.dlist {
+  display: grid;
+  gap: 1px;
+  padding: 4px 8px 16px;
+}
+.drow {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 9px 10px 9px 12px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink-2);
+  text-align: left;
+  transition: background-color var(--t-fast);
+}
+.drow:hover {
+  background: var(--s2);
+}
+.drow.on {
+  background: var(--s3);
+  color: var(--ink);
+}
+.drow.on::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.drow:focus-visible {
+  outline-offset: -2px;
+}
+.drow-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.drow .biz {
+  flex: 1;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.drow .mono {
+  font-size: 11.5px;
+}
+.drow-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-left: 22px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+.drow-sub .kind {
+  flex: none;
+  color: var(--ink-4);
+}
+.drow-sub .excerpt {
+  flex: 1;
+}
+.edited {
+  flex: none;
+  color: var(--warn);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+/* ---- detail -------------------------------------------------------------------------------- */
+
+.detail {
+  height: 100%;
+  overflow-y: auto;
+}
+.detail-inner {
+  display: grid;
+  gap: 18px;
+  max-width: 760px;
+  padding: 22px 28px 32px;
+}
+.detail-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.detail-head h2 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  line-height: 1.25;
+}
+.detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 8px;
+}
+.lead-link {
+  border-radius: var(--r-xs);
+  transition: color var(--t-fast);
+}
+.lead-link:hover {
+  color: var(--ink);
+}
+.detail .props {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.detail .to {
+  color: var(--ink);
+}
+.detail .hook {
+  color: var(--ink-2);
+}
+
+/* The message itself: what gets sent, so it reads like a letter. */
+.compose {
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  background: var(--s2);
+  box-shadow: var(--edge);
+  transition:
+    border-color var(--t-fast),
+    box-shadow var(--t-fast);
+}
+.compose:focus-within {
+  border-color: var(--line-3);
+  box-shadow:
+    var(--edge),
+    0 0 0 2px var(--focus);
+}
+.compose.readonly {
+  background: var(--s1);
+  border-color: var(--line);
+}
+.compose-subject {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.compose-subject span {
+  flex: none;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.compose-subject input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+.compose-subject input:focus-visible {
+  outline: none;
+}
+.compose-body {
+  display: block;
+  width: 100%;
+  min-height: 140px;
+  padding: 14px 16px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.6;
+  resize: none;
+  overflow: hidden;
+}
+.compose-body:focus-visible {
+  outline: none;
+}
+.compose.readonly .compose-body {
+  color: var(--ink-2);
+}
+.compose-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 8px 16px 10px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-4);
+  font-size: 12px;
+}
+.compose-foot .count {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.compose-foot .count.over {
+  color: var(--danger);
+}
+.compose-foot .hint {
+  margin-left: auto;
+  color: var(--ink-4);
+  font-size: 12px;
+}
+
+.notice,
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.notice .ico {
+  margin-top: 2px;
+}
+.note {
+  color: var(--ink-3);
+}
+.blockers {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid rgb(214 168 74 / 0.28);
+  border-radius: var(--r-md);
+  background: rgb(214 168 74 / 0.06);
+  font-size: 13px;
+}
+.blockers li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink-2);
+}
+.blockers li .ico {
+  margin-top: 2px;
+}
+.blockers .fix {
+  margin-left: 22px;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.state-line {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+.state-line.approved {
+  color: var(--ink);
+}
+.skipbox {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.skipbox .input {
+  flex: 1 1 260px;
+}
+
+/* ---- below 1024px: list, then a full-screen detail ------------------------------------------- */
+
+.m-detail {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: var(--s1);
+  animation: slide-in var(--t-med) var(--ease);
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+.m-detail .detail {
+  display: flex;
+  flex-direction: column;
+}
+.detail-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 12px 6px 6px;
+  border-bottom: 1px solid var(--line);
+  background: var(--s1);
+}
+.detail-top .back {
+  gap: 4px;
+  padding-left: 8px;
+}
+
+@media (max-width: 1023px) {
+  .split {
+    display: flex;
+    flex-direction: column;
+  }
+  .pane-list {
+    flex: 1;
+    border-right: 0;
+  }
+  .m-detail .detail-inner {
+    padding: 18px 16px 24px;
+  }
+  .m-detail .detail-actions {
+    position: sticky;
+    bottom: 0;
+    margin: 0 -16px -24px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--s1);
+  }
+}
+@media (max-width: 767px) {
+  .pane-list {
+    overflow: visible;
+  }
+  .dlist {
+    padding: 4px 6px 24px;
+  }
+  .drow {
+    min-height: 56px;
+  }
+  .detail .props {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .detail .props dd + dt {
+    margin-top: 8px;
+  }
+  .detail-head h2 {
+    font-size: 20px;
+  }
+}

@@ -2,6 +2,13 @@ import type { DraftOut, Limits } from "../api/types";
 
 export type Group = "pending" | "approved" | "sent" | "skipped";
 
+/** The dirty-registry key of a draft with unsaved edits. */
+export const draftKey = (campaign: string, id: string) => `draft:${campaign}:${id}`;
+
+/** What the user is looking at: the server version an edit started from, and the edited text. */
+export type Shown = Pick<DraftOut, "hash" | "text" | "subject">;
+export type Edit = { base: Shown; text: string; subject: string };
+
 export const DEFAULT_LIMITS: Limits = { linkedin_chars: 200, dm_words: 60, email_words: 120 };
 
 export const GROUP_LABEL: Record<Group, string> = {

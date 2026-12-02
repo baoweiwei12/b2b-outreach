@@ -18,3 +18,5 @@ export type DocSave = Schemas["DocSave"];
 
 export type DocName = "campaign.md" | "playbook.md";
 export const DOCS: readonly DocName[] = ["campaign.md", "playbook.md"];
+/** The doc named by ?doc= (campaign.md when absent or unknown). */
+export const toDoc = (v: string | null): DocName => (v === "playbook.md" ? "playbook.md" : "campaign.md");

@@ -1,35 +1,63 @@
-import { useNavigate } from "react-router";
+import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { useDrafts, useLeads, useOverview } from "../api/queries";
 import { group } from "../lib/drafts";
 import { cnDate, cx, fmt } from "../lib/format";
 import { useCampaign, useCampaignPath } from "../lib/hooks";
 import { CH, CHANNELS, channelLabel, kindLabel, needLabel } from "../lib/labels";
-import { Chip, Loading } from "../ui/bits";
+import { Empty, Loading } from "../ui/bits";
+import { ArrowInIcon, ArrowOutIcon, ChannelIcon, ChevronIcon, StatusGlyph } from "../ui/icons";
+import { PageHeader } from "../ui/PageHeader";
 
-function Meter({ label, sent, cap, total }: { label: string; sent: number; cap: number | undefined; total?: boolean }) {
+function Metric({ label, icon, sent, cap, total }: { label: string; icon?: ReactNode; sent: number; cap: number | undefined; total?: boolean }) {
   const pct = cap ? Math.min(100, Math.round((sent / cap) * 100)) : 0;
+  const full = !!cap && sent >= cap;
   return (
-    <div className={cx("meter", total && "total", !!cap && sent >= cap && "full")}>
-      <div className="lbl">{label}</div>
-      <div className="num">
-        {sent}
-        <small> / {cap ?? "—"}</small>
+    <div className={cx("metric", total && "total", full && "full")}>
+      <div className="m-label">
+        {icon}
+        {label}
       </div>
-      <div className="bar">
+      <div className="m-num tnum">
+        <b>{sent}</b>
+        <span> / {cap ?? "—"}</span>
+      </div>
+      <div className="m-bar" role="progressbar" aria-label={label} aria-valuenow={sent} aria-valuemin={0} aria-valuemax={cap}>
         <i style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
 }
 
+function InboxRow({ icon, title, meta, side, to }: { icon: ReactNode; title: ReactNode; meta?: ReactNode; side?: ReactNode; to: string }) {
+  return (
+    <li>
+      <Link className="irow" to={to}>
+        <span className="irow-ico">{icon}</span>
+        <span className="irow-main">
+          <span className="irow-title">{title}</span>
+          {meta && <span className="irow-meta">{meta}</span>}
+        </span>
+        {side && <span className="irow-side">{side}</span>}
+        <ChevronIcon dir="right" size={14} className="faint" />
+      </Link>
+    </li>
+  );
+}
+
 export function TodayPage() {
   const c = useCampaign();
   const to = useCampaignPath();
-  const navigate = useNavigate();
   const ov = useOverview(c).data;
   const drafts = useDrafts(c).data ?? [];
   const leads = useLeads(c).data ?? [];
-  if (!ov) return <Loading />;
+  if (!ov)
+    return (
+      <>
+        <PageHeader title="今日" />
+        <Loading />
+      </>
+    );
 
   const s = ov.summary;
   const pend = drafts.filter((d) => group(d) === "pending");
@@ -37,131 +65,125 @@ export function TodayPage() {
   const ready = drafts.filter((d) => group(d) === "approved");
   const replied = leads.filter((l) => l.status === "replied");
   const recent = ov.recent.slice(0, 8);
+  const todo = replied.length + (pend.length ? 1 : 0) + ov.due.length + (ready.length ? 1 : 0) + ov.todos.length;
 
   return (
     <>
-      <header className="head">
-        <div>
-          <div className="kicker">Today · {ov.today}</div>
-          <h1>{cnDate(ov.today)}</h1>
-          <p className="sub">
-            {ov.campaign} · {ov.playbook_status.replace(/^状态：/, "话术：")}
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        title="今日"
+        sub={
+          <>
+            {cnDate(ov.today)} · {ov.playbook_status.replace(/^状态：/, "话术：")}
+          </>
+        }
+      />
+      <div className="page-body today">
+        <section className="metrics" aria-label="今天发出的数量">
+          {CHANNELS.map((ch) => (
+            <Metric
+              key={ch}
+              label={CH[ch] ?? ch}
+              icon={<ChannelIcon c={ch} size={14} />}
+              sent={s.sent[ch] ?? 0}
+              cap={s.caps[ch]}
+            />
+          ))}
+          <Metric label="今天合计" sent={s.total} cap={s.caps.total} total />
+        </section>
 
-      <section className="meters" aria-label="今天发出的数量">
-        {CHANNELS.map((ch) => (
-          <Meter key={ch} label={CH[ch] ?? ch} sent={s.sent[ch] ?? 0} cap={s.caps[ch]} />
-        ))}
-        <Meter label="今天合计" sent={s.total} cap={s.caps.total} total />
-      </section>
-
-      <section className="tiles">
-        <button type="button" className={cx("tile", pend.length > 0 && "hot")} onClick={() => navigate(to("approve"))}>
-          <span className="n">{pend.length}</span>
-          <span className="t">待你批准</span>
-          <span className="d">
-            {pend.length
-              ? `${sendable} 条可以直接批准${pend.length - sendable ? `，${pend.length - sendable} 条还缺信息` : ""}`
-              : "没有等你看的消息"}
-          </span>
-        </button>
-        <button type="button" className="tile" onClick={() => navigate(to("approve?tab=approved"))}>
-          <span className="n">{ready.length}</span>
-          <span className="t">已批准，等发送</span>
-          <span className="d">
-            {ready.length ? "在 Claude Code 里说「发送今天批准的消息」" : "批准后由 Claude 在你的浏览器里发"}
-          </span>
-        </button>
-        <button
-          type="button"
-          className="tile"
-          onClick={() => document.getElementById("due")?.scrollIntoView({ behavior: "smooth", block: "center" })}
-        >
-          <span className="n">{ov.due.length}</span>
-          <span className="t">该跟进了</span>
-          <span className="d">{ov.due.length ? "首次联系 4 天、第二次 7 天没回复" : "还没有到期的跟进"}</span>
-        </button>
-        <button
-          type="button"
-          className={cx("tile", replied.length > 0 && "hot")}
-          onClick={() => navigate(to("leads?st=replied"))}
-        >
-          <span className="n">{replied.length}</span>
-          <span className="t">对方回复了</span>
-          <span className="d">{replied.length ? "等你决定怎么回" : "还没有回复"}</span>
-        </button>
-      </section>
-
-      <section className="cols">
-        <div className="panel" id="due">
-          <h2>该跟进的</h2>
-          {ov.due.length ? (
-            <ul className="list">
+        <section className="block" aria-labelledby="inbox-h">
+          <h2 className="block-title" id="inbox-h">
+            需要你处理 <span className="n tnum">{todo || ""}</span>
+          </h2>
+          {todo ? (
+            <ul className="inbox">
+              {replied.map((l) => (
+                <InboxRow
+                  key={`r-${l.id}`}
+                  to={to(`leads?lead=${encodeURIComponent(l.id)}`)}
+                  icon={<StatusGlyph glyph="reply" tone="orange" />}
+                  title={`${l.business} 回复了`}
+                  meta={`${l.id}${l.city ? " · " + l.city : ""} · 等你决定怎么回`}
+                />
+              ))}
+              {pend.length > 0 && (
+                <InboxRow
+                  to={to("approve")}
+                  icon={<StatusGlyph glyph="todo" tone="todo" />}
+                  title={`${pend.length} 条消息等你批准`}
+                  meta={`${sendable} 条信息齐全${pend.length - sendable ? ` · ${pend.length - sendable} 条还缺信息` : ""}`}
+                />
+              )}
               {ov.due.map((d) => (
-                <li key={d.id}>
-                  <span className="grow">
-                    <b>{d.business}</b> <span className="meta">{d.city}</span>
-                    <br />
-                    <span className="meta">
-                      上次 {d.last_contact} · 第 {d.touches} 次 · {channelLabel(d.channel)}
-                      {d.channel === "linkedin" ? " · 先确认对方已接受好友请求" : ""}
-                    </span>
-                  </span>
-                  <span className="tag">{d.has_draft ? `已写好${kindLabel(d.next)}` : `该写${kindLabel(d.next)}`}</span>
-                </li>
+                <InboxRow
+                  key={`d-${d.id}`}
+                  to={to(`leads?lead=${encodeURIComponent(d.id)}`)}
+                  icon={<StatusGlyph glyph="clock" tone="blue" />}
+                  title={`该跟进 ${d.business}`}
+                  meta={`上次 ${d.last_contact} · 第 ${d.touches} 次 · ${channelLabel(d.channel)}${
+                    d.channel === "linkedin" ? " · 先确认对方已接受好友请求" : ""
+                  }`}
+                  side={<span className="pill">{d.has_draft ? `已写好${kindLabel(d.next)}` : `该写${kindLabel(d.next)}`}</span>}
+                />
+              ))}
+              {ready.length > 0 && (
+                <InboxRow
+                  to={to("approve?tab=approved")}
+                  icon={<StatusGlyph glyph="check" tone="accent" />}
+                  title={`${ready.length} 条已批准，等 Claude 发送`}
+                  meta="在 Claude Code 里说「发送今天批准的消息」"
+                />
+              )}
+              {ov.todos.map((t, i) => (
+                <InboxRow
+                  key={`t-${i}`}
+                  to={to(`settings?${t.doc === "playbook.md" ? "doc=playbook.md&" : ""}s=${encodeURIComponent(t.section)}`)}
+                  icon={<StatusGlyph glyph="alert" tone="warn" />}
+                  title={`补充「${t.section || t.doc}」`}
+                  meta={<span className="mono">{t.doc}</span>}
+                  side={<span className="pill">影响：{needLabel(t.blocks)}</span>}
+                />
               ))}
             </ul>
           ) : (
-            <p className="empty">没有到期的跟进。</p>
+            <Empty title="都处理完了">没有等你批准、跟进或补充的东西。</Empty>
           )}
-        </div>
-        <div className="panel">
-          <h2>还缺的信息</h2>
-          {ov.todos.length ? (
-            <>
-              <ul className="list">
-                {ov.todos.map((t, i) => (
-                  <li key={i} className="todo">
-                    <span className="grow">
-                      <b>{t.section || t.doc}</b> <span className="meta">{t.doc}</span>
-                    </span>
-                    <span className="need">影响：{needLabel(t.blocks)}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="row">
-                <button type="button" className="btn" onClick={() => navigate(to("settings"))}>
-                  去填写
-                </button>
-              </div>
-            </>
-          ) : (
-            <p className="empty">都填好了。</p>
-          )}
-        </div>
-      </section>
+        </section>
 
-      <section className="panel">
-        <h2>最近往来</h2>
-        {recent.length ? (
-          <ul className="list timeline">
-            {recent.map((g) => (
-              <li key={`${g.at}-${g.lead_id}-${g.kind}`}>
-                <span className="when">{fmt(g.at, ov.today)}</span>
-                <Chip c={g.channel} />
-                <span className="grow">
-                  <b>{g.business}</b> <span className="meta">{kindLabel(g.kind)}</span>
-                  <span className="excerpt">{g.text}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="empty">还没有发出过消息。</p>
-        )}
-      </section>
+        <section className="block" aria-labelledby="recent-h">
+          <h2 className="block-title" id="recent-h">
+            最近往来
+          </h2>
+          {recent.length ? (
+            <ol className="feed">
+              {recent.map((g) => {
+                const inbound = g.kind === "reply";
+                return (
+                  <li key={`${g.at}-${g.lead_id}-${g.kind}`}>
+                    <Link className={cx("feed-item", inbound && "in")} to={to(`leads?lead=${encodeURIComponent(g.lead_id)}`)}>
+                      <span className="feed-ico">{inbound ? <ArrowInIcon size={14} /> : <ArrowOutIcon size={14} />}</span>
+                      <span className="feed-main">
+                        <span className="feed-line">
+                          <b>{g.business}</b>
+                          <span className="subtle">{inbound ? "回复了" : `收到你的${kindLabel(g.kind)}消息`}</span>
+                          <span className="tag">
+                            <ChannelIcon c={g.channel} size={13} />
+                            {channelLabel(g.channel)}
+                          </span>
+                          <span className="when mono">{fmt(g.at, ov.today)}</span>
+                        </span>
+                        <span className="feed-text clamp">{g.text}</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <Empty title="还没有往来">批准的消息发出后会出现在这里。</Empty>
+          )}
+        </section>
+      </div>
     </>
   );
 }

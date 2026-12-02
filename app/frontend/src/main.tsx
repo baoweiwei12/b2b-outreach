@@ -4,8 +4,15 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router/dom";
 import { ApiError } from "./api/client";
 import { router } from "./router";
-import "./styles/workbench.css";
-import { InkFilter } from "./ui/bits";
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/jetbrains-mono/wght.css";
+import "./styles/tokens.css";
+import "./styles/base.css";
+import "./styles/shell.css";
+import "./styles/today.css";
+import "./styles/approve.css";
+import "./styles/leads.css";
+import "./styles/settings.css";
 import { ConfirmProvider } from "./ui/Confirm";
 import { ToastProvider } from "./ui/Toast";
 
@@ -28,7 +35,6 @@ createRoot(root).render(
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <ConfirmProvider>
-          <InkFilter />
           <RouterProvider router={router} />
         </ConfirmProvider>
       </ToastProvider>

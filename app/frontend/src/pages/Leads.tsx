@@ -1,24 +1,25 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { useLeads } from "../api/queries";
+import { useLeads, useOverview } from "../api/queries";
 import type { LeadOut } from "../api/types";
+import { cx } from "../lib/format";
 import { useCampaign, useStatusLabels } from "../lib/hooks";
-import { ST_ORDER } from "../lib/labels";
-import { Loading, StatusBadge } from "../ui/bits";
-import { LeadDrawer } from "./LeadDrawer";
-
-function Reach({ y, g }: { y: string; g: string }) {
-  return (
-    <i className={y ? "y" : undefined} title={y ? "有" : "没有"}>
-      {g}
-    </i>
-  );
-}
+import { CHANNELS, channelLabel, ST_ORDER } from "../lib/labels";
+import { isTyping, modalOpen, plainKey } from "../lib/ui";
+import { Empty, LeadStatusIcon, Loading } from "../ui/bits";
+import { ChannelIcon, ChevronIcon, SearchIcon } from "../ui/icons";
+import { PageHeader } from "../ui/PageHeader";
+import { LeadPeek } from "./LeadPeek";
 
 const haystack = (l: LeadOut) =>
-  [l.id, l.business, l.city, l.email, l.instagram, l.facebook, l.linkedin, l.website, l.contact_name]
+  [l.id, l.business, l.city, l.category, l.email, l.instagram, l.facebook, l.linkedin, l.website, l.contact_name]
     .join(" ")
     .toLowerCase();
+
+/** Closed groups start folded. */
+const FOLDED = ["not_interested", "do_not_contact", "skipped"];
+
+const lastContact = (d: string, today: string) => (!d ? "—" : d === today ? "今天" : d.slice(5));
 
 export function LeadsPage() {
   const c = useCampaign();
@@ -27,126 +28,199 @@ export function LeadsPage() {
   const st = params.get("st") || "all";
   const open = params.get("lead");
   const [q, setQ] = useState("");
+  const search = useRef<HTMLInputElement>(null);
   const leadsQ = useLeads(c);
-  const leads = leadsQ.data ?? [];
+  const today = useOverview(c).data?.today ?? "";
+  const leads = useMemo(() => leadsQ.data ?? [], [leadsQ.data]);
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set(FOLDED));
+  // How the peek was opened: by click/Enter it takes the focus; by J/K the focus stays in the list.
+  const peekFocus = useRef(true);
 
   const setParam = useCallback(
-    (k: string, v: string | null) =>
-      setParams((p) => {
-        const next = new URLSearchParams(p);
-        if (v) next.set(k, v);
-        else next.delete(k);
-        return next;
-      }),
+    (k: string, v: string | null, replace = false) =>
+      setParams(
+        (p) => {
+          const next = new URLSearchParams(p);
+          if (v) next.set(k, v);
+          else next.delete(k);
+          return next;
+        },
+        { replace },
+      ),
     [setParams],
   );
   const close = useCallback(() => setParam("lead", null), [setParam]);
+  const openLead = useCallback(
+    (id: string, viaKeys = false) => {
+      peekFocus.current = !viaKeys;
+      setParam("lead", id, viaKeys);
+    },
+    [setParam],
+  );
 
   const counts: Record<string, number> = {};
   leads.forEach((l) => (counts[l.status] = (counts[l.status] ?? 0) + 1));
-  const chips: [string, string, number][] = [
-    ["all", "全部", leads.length],
-    ...ST_ORDER.filter((s) => counts[s] || s === st).map((s): [string, string, number] => [s, labels[s] ?? s, counts[s] ?? 0]),
-  ];
+  const order = [...ST_ORDER, ...Object.keys(counts).filter((s) => !ST_ORDER.includes(s))];
   const needle = q.trim().toLowerCase();
   const rows = leads.filter((l) => (st === "all" || l.status === st) && (!needle || haystack(l).includes(needle)));
+  const groups = order
+    .map((s) => [s, rows.filter((l) => l.status === s)] as const)
+    .filter(([, ls]) => ls.length > 0);
+  // Searching or filtering to one status shows everything that matches.
+  const isFolded = (s: string) => !needle && st === "all" && folded.has(s);
+
+  // "/" focuses the search; J/K or ↑/↓ move through the rows (and the peek follows when open).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || modalOpen() || !plainKey(e) || isTyping(e.target)) return;
+      if (e.key === "/") {
+        e.preventDefault();
+        search.current?.focus();
+        search.current?.select();
+        return;
+      }
+      const step = e.key === "j" || e.key === "ArrowDown" ? 1 : e.key === "k" || e.key === "ArrowUp" ? -1 : 0;
+      if (!step) return;
+      if (e.target instanceof Element && e.target.closest(".peek") && e.key.startsWith("Arrow")) return;
+      const rowEls = [...document.querySelectorAll<HTMLButtonElement>(".lrow")];
+      if (!rowEls.length) return;
+      const cur = rowEls.findIndex((r) => r === document.activeElement || (open !== null && r.dataset.id === open));
+      const next = rowEls[cur < 0 ? 0 : Math.min(rowEls.length - 1, Math.max(0, cur + step))];
+      if (!next) return;
+      e.preventDefault();
+      next.focus({ preventScroll: true });
+      next.scrollIntoView({ block: "nearest" });
+      if (open && next.dataset.id && next.dataset.id !== open) openLead(next.dataset.id, true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, openLead]);
+
+  const pills: [string, string, number][] = [
+    ["all", "全部", leads.length],
+    ...order
+      .filter((s) => counts[s] || s === st)
+      .map((s): [string, string, number] => [s, labels[s] ?? s, counts[s] ?? 0]),
+  ];
 
   return (
     <>
-      <header className="head">
-        <div>
-          <div className="kicker">Leads · {leads.length}</div>
-          <h1>客户</h1>
-          <p className="sub">点一行看这家店的全部信息和往来记录。</p>
+      <PageHeader
+        title="客户"
+        count={leads.length}
+        actions={
+          <label className="search">
+            <SearchIcon size={14} />
+            <input
+              ref={search}
+              type="search"
+              placeholder="搜店名、城市、邮箱、IG…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  if (q) setQ("");
+                  else e.currentTarget.blur();
+                }
+              }}
+              aria-label="搜索客户"
+            />
+            <kbd aria-hidden="true">/</kbd>
+          </label>
+        }
+      />
+      <div className={cx("leads-main", open && "has-peek")}>
+        <div className="filterbar" role="group" aria-label="按状态筛选">
+          {pills.map(([k, label, n]) => (
+            <button
+              key={k}
+              type="button"
+              className={cx("fpill", k === st && "on")}
+              aria-pressed={k === st}
+              onClick={() => setParam("st", k === "all" ? null : k)}
+            >
+              {k !== "all" && <LeadStatusIcon s={k} labels={labels} size={12} />}
+              {label}
+              <span className="n tnum">{n}</span>
+            </button>
+          ))}
         </div>
-      </header>
-      <div className="toolbar">
-        <input
-          className="search"
-          type="search"
-          placeholder="搜店名、城市、邮箱、IG…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          aria-label="搜索客户"
-        />
-      </div>
-      <div className="chips" role="group" aria-label="按状态筛选">
-        {chips.map(([k, label, n]) => (
-          <button
-            key={k}
-            type="button"
-            className={k === st ? "on" : undefined}
-            aria-pressed={k === st}
-            onClick={() => setParam("st", k === "all" ? null : k)}
-          >
-            {label}
-            <span className="c">{n}</span>
-          </button>
-        ))}
-      </div>
-      {leadsQ.isPending ? (
-        <Loading />
-      ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>编号</th>
-                <th>店名</th>
-                <th>状态</th>
-                <th className="hide-sm">能联系上</th>
-                <th className="hide-sm">最近联系</th>
-                <th className="hide-sm">次数</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length ? (
-                rows.map((l) => (
-                  <tr
-                    key={l.id}
-                    tabIndex={0}
-                    onClick={() => setParam("lead", l.id)}
-                    onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
-                      e.preventDefault();
-                      setParam("lead", l.id);
-                    }}
-                  >
-                    <td className="mono">{l.id}</td>
-                    <td>
-                      <div className="biz">{l.business}</div>
-                      <div className="city">
-                        {l.city}
-                        {l.category ? " · " + l.category : ""}
-                      </div>
-                    </td>
-                    <td>
-                      <StatusBadge s={l.status} labels={labels} />
-                    </td>
-                    <td className="hide-sm">
-                      <span className="reach">
-                        <Reach y={l.instagram} g="IG" />
-                        <Reach y={l.email} g="@" />
-                        <Reach y={l.facebook} g="FB" />
-                        <Reach y={l.linkedin} g="in" />
-                      </span>
-                    </td>
-                    <td className="hide-sm mono">{l.last_contact || "—"}</td>
-                    <td className="hide-sm mono">{l.touches || "0"}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={6} className="empty" style={{ padding: "22px 14px" }}>
-                    没有符合条件的客户。
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+        <div className="page-body leads-body">
+          {leadsQ.isPending ? (
+            <Loading />
+          ) : groups.length ? (
+            groups.map(([s, ls]) => {
+              const shut = isFolded(s);
+              return (
+                <section key={s} className="lgroup" aria-label={labels[s] ?? s}>
+                  <h2>
+                    <button
+                      type="button"
+                      className="ghead"
+                      aria-expanded={!shut}
+                      onClick={() =>
+                        setFolded((f) => {
+                          const n = new Set(f);
+                          if (n.has(s)) n.delete(s);
+                          else n.add(s);
+                          return n;
+                        })
+                      }
+                    >
+                      <ChevronIcon dir={shut ? "right" : "down"} size={12} />
+                      <LeadStatusIcon s={s} labels={labels} />
+                      <span>{labels[s] ?? s}</span>
+                      <span className="n tnum">{ls.length}</span>
+                    </button>
+                  </h2>
+                  {!shut && (
+                    <ul>
+                      {ls.map((l) => (
+                        <li key={l.id}>
+                          <button
+                            type="button"
+                            className={cx("lrow", open === l.id && "on")}
+                            data-id={l.id}
+                            aria-current={open === l.id ? "true" : undefined}
+                            onClick={() => openLead(l.id)}
+                          >
+                            <span className="mono id">{l.id}</span>
+                            <LeadStatusIcon s={l.status} labels={labels} />
+                            <span className="biz ellipsis">{l.business}</span>
+                            <span className="where ellipsis">
+                              {l.city}
+                              {l.category ? ` · ${l.category}` : ""}
+                            </span>
+                            <span className="reach" aria-label="能联系上的渠道">
+                              {CHANNELS.map((ch) => {
+                                const has = !!(ch === "email" ? l.email : l[ch]);
+                                return (
+                                  <span key={ch} className={has ? "y" : undefined} title={`${channelLabel(ch)}${has ? "" : "：没有"}`}>
+                                    <ChannelIcon c={ch} size={13} />
+                                  </span>
+                                );
+                              })}
+                            </span>
+                            <span className="last mono" title="最近联系">
+                              {lastContact(l.last_contact, today)}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              );
+            })
+          ) : (
+            <Empty title="没有符合条件的客户">{needle ? "换个关键词试试。" : ""}</Empty>
+          )}
         </div>
-      )}
-      {open && <LeadDrawer key={open} campaign={c} code={open} onClose={close} />}
+        {open && (
+          <LeadPeek key={open} campaign={c} code={open} onClose={close} takeFocus={peekFocus.current} />
+        )}
+      </div>
     </>
   );
 }

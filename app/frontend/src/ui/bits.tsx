@@ -1,16 +1,50 @@
+import type { ReactNode } from "react";
+import type { DraftOut } from "../api/types";
 import { href } from "../lib/format";
-import { CH_G, channelLabel } from "../lib/labels";
+import { channelLabel } from "../lib/labels";
+import { DRAFT_ICON, DRAFT_LABEL, draftKind, leadIcon, type DraftKind } from "../lib/status";
+import { ChannelIcon, StatusGlyph } from "./icons";
 
-export function Chip({ c }: { c: string }) {
+export function LeadStatusIcon({ s, labels, size }: { s: string; labels: Record<string, string>; size?: number }) {
+  const [glyph, tone] = leadIcon(s);
+  return <StatusGlyph glyph={glyph} tone={tone} size={size} title={labels[s] ?? s} />;
+}
+
+/** A lead status as a round pill with its glyph. */
+export function StatusPill({ s, labels }: { s: string; labels: Record<string, string> }) {
+  const [glyph, tone] = leadIcon(s);
   return (
-    <span className="ch" data-g={CH_G[c] ?? "?"}>
-      {channelLabel(c)}
+    <span className="pill">
+      <StatusGlyph glyph={glyph} tone={tone} size={12} />
+      {labels[s] ?? s}
     </span>
   );
 }
 
-export function StatusBadge({ s, labels }: { s: string; labels: Record<string, string> }) {
-  return <span className={`st st-${s}`}>{labels[s] ?? s}</span>;
+export function DraftStatusIcon({
+  d,
+  kind = draftKind(d),
+  size,
+  pop,
+}: {
+  d: DraftOut;
+  kind?: DraftKind;
+  size?: number;
+  pop?: boolean;
+}) {
+  const [glyph, tone] = DRAFT_ICON[kind];
+  // Keyed by kind so a change of state mounts a fresh glyph (and only then plays the pop).
+  return <StatusGlyph key={kind} glyph={glyph} tone={tone} size={size} title={DRAFT_LABEL[kind]} pop={pop && kind === "approved"} />;
+}
+
+/** Channel icon plus its name. */
+export function ChannelTag({ c, short }: { c: string; short?: boolean }) {
+  return (
+    <span className="tag" title={short ? channelLabel(c) : undefined}>
+      <ChannelIcon c={c} size={14} />
+      {short ? null : channelLabel(c)}
+    </span>
+  );
 }
 
 /** A contact value as an outside link when it is a safe http(s) URL, else plain text. */
@@ -18,24 +52,22 @@ export function ExtLink({ v, kind }: { v: string; kind: string }) {
   const h = href(v, kind);
   if (!h) return <>{v}</>;
   return (
-    <a href={h} target="_blank" rel="noopener noreferrer">
-      {v} ↗
+    <a className="ext" href={h} target="_blank" rel="noopener noreferrer">
+      {v}
+      <span aria-hidden="true"> ↗</span>
     </a>
-  );
-}
-
-/** The SVG filter that gives the 准 stamp its uneven ink edge (referenced as url(#ink) in the CSS). */
-export function InkFilter() {
-  return (
-    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
-      <filter id="ink">
-        <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves={3} seed={7} />
-        <feDisplacementMap in="SourceGraphic" scale={2.4} />
-      </filter>
-    </svg>
   );
 }
 
 export function Loading() {
   return <p className="empty">加载中…</p>;
+}
+
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="empty">
+      <b>{title}</b>
+      {children}
+    </div>
+  );
 }

@@ -9,12 +9,15 @@ export function fmt(iso: string | null | undefined, today: string): string {
   return `${d.slice(5)}${hm && hm !== "00:00" ? " " + hm : ""}`;
 }
 
-/** "12月2日 · 星期三" */
+/** "12月2日 星期三" */
 export function cnDate(iso: string): string {
   const d = new Date(iso + "T12:00:00");
   if (Number.isNaN(d.getTime())) return iso;
-  return `${d.getMonth() + 1}月${d.getDate()}日 · 星期${WEEK[d.getDay()]}`;
+  return `${d.getMonth() + 1}月${d.getDate()}日 星期${WEEK[d.getDay()]}`;
 }
+
+/** "14:05" from an ISO timestamp. */
+export const hm = (iso: string | null | undefined): string => (iso ?? "").split("T")[1]?.slice(0, 5) ?? "";
 
 export function hms(t: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");

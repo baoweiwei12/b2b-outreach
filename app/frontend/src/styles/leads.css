@@ -1,0 +1,401 @@
+/* 客户: status filter pills, grouped list, the peek panel on the right. */
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 260px;
+  color: var(--ink-4);
+}
+.search > .ico {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+.search input {
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 30px 6px 32px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--s1);
+  color: var(--ink);
+  font-size: 13px;
+  transition:
+    border-color var(--t-fast),
+    box-shadow var(--t-fast);
+}
+.search input::placeholder {
+  color: var(--ink-4);
+}
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.search input:focus,
+.search input:focus-visible {
+  border-color: var(--line-3);
+  box-shadow: 0 0 0 2px var(--focus);
+  outline: none;
+}
+.search kbd {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+}
+.search input:focus ~ kbd {
+  display: none;
+}
+
+.filterbar {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fpill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color var(--t-fast),
+    color var(--t-fast),
+    border-color var(--t-fast);
+}
+.fpill:hover {
+  border-color: var(--line-2);
+  color: var(--ink-2);
+}
+.fpill.on {
+  border-color: var(--line-2);
+  background: var(--s3);
+  color: var(--ink);
+}
+.fpill .n {
+  color: var(--ink-4);
+  font-size: 11.5px;
+}
+
+/* ---- grouped list ------------------------------------------------------------------------- */
+
+/* Filter bar, list and peek: the peek opens below the page header, so search stays usable. */
+.leads-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.leads-body {
+  padding-bottom: 24px;
+}
+.lgroup h2 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-size: inherit;
+  font-weight: inherit;
+}
+.ghead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 16px 6px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--s2);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+.ghead > .ico:first-child {
+  color: var(--ink-4);
+}
+.ghead .n {
+  color: var(--ink-4);
+  font-size: 12px;
+}
+.ghead:hover {
+  color: var(--ink);
+}
+.ghead:focus-visible {
+  outline-offset: -2px;
+}
+.lrow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  text-align: left;
+  transition: background-color var(--t-fast);
+}
+.lrow:hover {
+  background: var(--s2);
+}
+.lrow.on {
+  background: var(--s3);
+}
+.lrow.on::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.lrow:focus-visible {
+  outline-offset: -2px;
+}
+.lrow .id {
+  flex: none;
+  width: 48px;
+  color: var(--ink-4);
+  font-size: 11.5px;
+}
+.lrow .biz {
+  flex: 0 1 auto;
+  max-width: 46%;
+  color: var(--ink);
+  font-weight: 500;
+}
+.lrow .where {
+  flex: 1;
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+.reach {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  color: var(--line-3);
+}
+.reach .y {
+  color: var(--ink-3);
+}
+.lrow .last {
+  flex: none;
+  width: 44px;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ---- peek ---------------------------------------------------------------------------------- */
+
+.peek {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100%);
+  border-left: 1px solid var(--line-2);
+  background: var(--s2);
+  box-shadow:
+    var(--edge),
+    -16px 0 40px rgb(0 0 0 / 0.35);
+  animation: peek-in var(--t-med) var(--ease);
+}
+@keyframes peek-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+.peek-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--header-h);
+  padding: 6px 8px 6px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.peek-body {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+  padding: 18px 20px 28px;
+  overflow-y: auto;
+}
+.peek-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  line-height: 1.25;
+}
+.peek-where {
+  margin-top: -8px;
+  font-size: 13px;
+}
+.status-select {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 240px;
+}
+.status-select > .ico {
+  position: absolute;
+  left: 12px;
+  pointer-events: none;
+}
+.status-select select {
+  padding-left: 34px;
+  background-color: var(--s3);
+}
+.peek .props {
+  grid-template-columns: 96px minmax(0, 1fr);
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.sect {
+  display: grid;
+  gap: 8px;
+}
+.sect .row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.notes {
+  min-height: 76px;
+  background: var(--s1);
+}
+.mini-drafts {
+  display: grid;
+  gap: 6px;
+}
+.mini-drafts a {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--s1);
+  transition: border-color var(--t-fast);
+}
+.mini-drafts a:hover {
+  border-color: var(--line-2);
+}
+.mini-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.mini-top .mono {
+  margin-left: auto;
+  font-size: 11px;
+}
+.mini-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+@media (min-width: 1280px) {
+  /* Wide enough: the list makes room for the peek instead of sitting under it. */
+  .has-peek > .leads-body {
+    padding-right: 480px;
+  }
+  .has-peek > .filterbar {
+    padding-right: 496px;
+  }
+}
+@media (max-width: 1023px) {
+  .lrow .where {
+    display: none;
+  }
+  .lrow .biz {
+    flex: 1;
+    max-width: none;
+  }
+}
+@media (max-width: 767px) {
+  .leads-main {
+    display: block;
+  }
+  .page-header .search {
+    flex: 1 1 100%;
+    width: auto;
+  }
+  .search input {
+    min-height: 40px;
+    font-size: 16px;
+  }
+  .search kbd {
+    display: none;
+  }
+  .filterbar {
+    padding: 8px 12px;
+  }
+  .fpill {
+    min-height: 34px;
+  }
+  .lrow {
+    min-height: 44px;
+    padding: 6px 12px;
+  }
+  .reach {
+    display: none;
+  }
+  .lgroup h2 {
+    position: static;
+  }
+  .peek {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    width: 100%;
+    border-left: 0;
+    box-shadow: none;
+  }
+  .peek-body {
+    padding: 16px 16px 28px;
+  }
+}
+@media (pointer: coarse) {
+  .fpill,
+  .ghead,
+  .lrow {
+    min-height: 40px;
+  }
+}

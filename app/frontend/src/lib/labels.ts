@@ -1,13 +1,12 @@
-/** Display labels, as on the old page. Lead status labels come from /api/meta when it has loaded. */
+/** Display labels. Lead status labels come from /api/meta when it has loaded; these are the fallback. */
 
 export const CHANNELS = ["instagram", "email", "facebook", "linkedin"] as const;
 
 export const CH: Record<string, string> = { instagram: "Instagram", email: "邮件", facebook: "Facebook", linkedin: "LinkedIn" };
-export const CH_G: Record<string, string> = { instagram: "IG", email: "@", facebook: "FB", linkedin: "in" };
 export const KIND: Record<string, string> = { first: "首次", followup1: "跟进 1", followup2: "跟进 2", reply: "对方回复" };
 
 export const ST_FALLBACK: Record<string, string> = {
-  new: "新发现", qualified: "合格", skipped: "不合适", drafted: "已起草", approved: "已批准", contacted: "已联系",
+  new: "新发现", qualified: "合格", skipped: "不合适", drafted: "已写稿", approved: "已批准", contacted: "已联系",
   replied: "已回复", interested: "有意向", not_interested: "不感兴趣", do_not_contact: "勿再联系", won: "成交",
 };
 /** Order of the status chips and the status select (pipeline order, closed ones last). */

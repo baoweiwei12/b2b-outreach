@@ -1,13 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { cx } from "../lib/format";
 
 export type ConfirmOptions = {
   message: string;
-  items?: string[];
+  items?: ReactNode[];
   note?: string;
   ok?: string;
   cancel?: string;
   /** Put the keyboard focus on 取消 rather than on the confirm button. */
   focusCancel?: boolean;
+  /** A step that cannot easily be taken back (closing a lead): red confirm button. */
+  danger?: boolean;
 };
 type Ask = (o: ConfirmOptions) => Promise<boolean>;
 type Pending = ConfirmOptions & { resolve: (ok: boolean) => void };
@@ -60,20 +63,27 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       >
         {req && (
           <>
-            <h2 id="confirm-msg">{req.message}</h2>
-            {req.items && req.items.length > 0 && (
-              <ul>
-                {req.items.map((x, i) => (
-                  <li key={i}>{x}</li>
-                ))}
-              </ul>
-            )}
-            {req.note && <p>{req.note}</p>}
-            <div className="row">
-              <button type="button" className="btn ghost" data-cancel onClick={() => finish(false)}>
+            <div className="d-body">
+              <h2 id="confirm-msg">{req.message}</h2>
+              {req.items && req.items.length > 0 && (
+                <ul className="d-list">
+                  {req.items.map((x, i) => (
+                    <li key={i}>{x}</li>
+                  ))}
+                </ul>
+              )}
+              {req.note && <p>{req.note}</p>}
+            </div>
+            <div className="d-foot">
+              <button type="button" className="btn btn-ghost" data-cancel onClick={() => finish(false)}>
                 {req.cancel ?? "取消"}
               </button>
-              <button type="button" className="btn seal" data-ok onClick={() => finish(true)}>
+              <button
+                type="button"
+                className={cx("btn", req.danger ? "btn-danger" : "btn-primary")}
+                data-ok
+                onClick={() => finish(true)}
+              >
                 {req.ok ?? "继续"}
               </button>
             </div>

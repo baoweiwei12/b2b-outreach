@@ -1,0 +1,653 @@
+/* App shell: sidebar on the canvas, the inset main panel, page header, command menu. */
+
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* ---- sidebar ------------------------------------------------------------------------------- */
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 12px 10px 12px 12px;
+  overflow-y: auto;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 12px;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+.brand-name {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+}
+.switcher {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+  color: var(--ink-3);
+}
+.switcher > .ico {
+  position: absolute;
+  pointer-events: none;
+}
+.switcher > .ico:first-of-type {
+  left: 10px;
+}
+.switcher > .ico:last-of-type {
+  right: 10px;
+}
+.switcher select {
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 28px 6px 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--s1);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  appearance: none;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  transition: border-color var(--t-fast);
+}
+.switcher select:hover {
+  border-color: var(--line-2);
+}
+.switcher select:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus);
+  outline: none;
+}
+.cmdk-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  margin-bottom: 10px;
+  padding: 6px 8px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 13px;
+  text-align: left;
+  transition:
+    border-color var(--t-fast),
+    color var(--t-fast);
+}
+.cmdk-btn:hover {
+  border-color: var(--line-2);
+  color: var(--ink-2);
+}
+.cmdk-btn .lbl {
+  flex: 1;
+}
+.nav {
+  display: grid;
+  gap: 1px;
+}
+.nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color var(--t-fast),
+    color var(--t-fast);
+}
+.nav a .ico {
+  color: var(--ink-3);
+}
+.nav a:hover {
+  background: var(--s2);
+  color: var(--ink);
+}
+.nav a.on {
+  background: var(--s3);
+  color: var(--ink);
+}
+.nav a.on .ico {
+  color: var(--accent-hover);
+}
+.nav .count {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.nav .count.hot {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--line);
+  color: var(--ink);
+  text-align: center;
+  line-height: 18px;
+}
+.nav .count.warn {
+  color: var(--warn);
+}
+.side-foot {
+  display: grid;
+  gap: 6px;
+  margin-top: auto;
+  padding: 16px 8px 2px;
+}
+.sync {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.sync .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+}
+.sync .dot.off {
+  background: var(--danger);
+}
+.path {
+  color: var(--ink-4);
+  font: 10.5px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+/* ---- main panel ---------------------------------------------------------------------------- */
+
+.main {
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 8px 8px 0;
+}
+.panel-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--s1);
+  box-shadow: var(--edge);
+  overflow: hidden;
+}
+.banner {
+  flex: none;
+  margin: 12px 16px 0;
+  padding: 10px 14px;
+  border: 1px solid rgb(209 97 93 / 0.4);
+  border-radius: var(--r-md);
+  background: rgb(209 97 93 / 0.08);
+  color: #f0b4b1;
+  font-size: 13px;
+}
+
+/* ---- page header --------------------------------------------------------------------------- */
+
+.page-header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: var(--header-h);
+  padding: 7px 12px 7px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.page-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.page-title h1 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.page-title .count {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.page-title .sub {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  transition:
+    background-color var(--t-fast),
+    color var(--t-fast);
+}
+.tab:hover {
+  color: var(--ink-2);
+}
+.tab.on {
+  border-color: var(--line);
+  background: var(--s2);
+  color: var(--ink);
+}
+.tab .n {
+  color: var(--ink-4);
+  font-size: 12px;
+}
+.tab.on .n {
+  color: var(--ink-3);
+}
+.page-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.block-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+}
+.block-title .n {
+  color: var(--ink-4);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.hint {
+  color: var(--ink-3);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.grow {
+  flex: 1;
+}
+.save-state {
+  color: var(--ink-4);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.save-state.dirty {
+  color: var(--warn);
+}
+.ext {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-3);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.ext:hover {
+  text-decoration-color: var(--accent-hover);
+}
+
+/* Shared definition list (draft context, lead fields). */
+.props {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 8px 16px;
+  font-size: 13.5px;
+}
+.props dt {
+  color: var(--ink-3);
+}
+.props dd {
+  min-width: 0;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+/* Activity feed (Today, lead peek). */
+.feed {
+  display: grid;
+}
+.feed > li + li {
+  border-top: 1px solid var(--line);
+}
+.feed-item {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+}
+a.feed-item {
+  margin: 2px -10px;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  transition: background-color var(--t-fast);
+}
+a.feed-item:hover {
+  background: var(--s2);
+}
+.feed-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--s2);
+  color: var(--ink-3);
+}
+.feed-item.in .feed-ico {
+  color: var(--st-orange);
+}
+.feed-main {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+.feed-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 13.5px;
+}
+.feed-line b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.feed-line .when {
+  margin-left: auto;
+  color: var(--ink-4);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.feed-text {
+  color: var(--ink-3);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.feed-text.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* ---- splash (no campaign yet / route error) ------------------------------------------------ */
+
+.splash {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-width: 520px;
+  margin: 12vh auto 0;
+  padding: 0 16px;
+}
+.splash .banner {
+  margin: 0;
+}
+
+/* ---- command menu -------------------------------------------------------------------------- */
+
+.cmdk {
+  width: min(600px, calc(100vw - 24px));
+  margin: 12vh auto auto;
+  overflow: hidden;
+}
+.cmdk-input {
+  display: block;
+  width: 100%;
+  padding: 16px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+}
+.cmdk-input::placeholder {
+  color: var(--ink-4);
+}
+.cmdk-input:focus-visible {
+  outline: none;
+}
+.cmdk-list {
+  max-height: min(400px, 56dvh);
+  padding: 6px;
+  overflow: auto;
+}
+.cmdk-group {
+  padding: 10px 10px 4px;
+  color: var(--ink-4);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+}
+.cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.cmdk-item .ico {
+  color: var(--ink-3);
+}
+.cmdk-item .ico[class*="tone-"] {
+  color: unset;
+}
+.cmdk-item.on {
+  background: var(--line);
+  color: var(--ink);
+}
+.cmdk-item .hint {
+  flex: none;
+  max-width: 55%;
+  margin-left: auto;
+  color: var(--ink-4);
+  font-size: 12px;
+}
+.cmdk-foot {
+  display: flex;
+  gap: 14px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-4);
+  font-size: 11.5px;
+}
+
+/* ---- phones: a top bar instead of the sidebar, the page scrolls with the window ------------- */
+
+@media (max-width: 767px) {
+  body {
+    background: var(--s1);
+  }
+  .app {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--canvas);
+    overflow: visible;
+  }
+  .brand {
+    padding: 0;
+  }
+  .brand-name {
+    display: none;
+  }
+  .switcher {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+  .switcher select {
+    min-height: 40px;
+  }
+  .cmdk-btn {
+    width: auto;
+    min-height: 40px;
+    margin: 0;
+    padding: 0 12px;
+  }
+  .cmdk-btn .lbl,
+  .cmdk-btn kbd {
+    display: none;
+  }
+  .nav {
+    display: flex;
+    gap: 2px;
+    margin: 0 -4px;
+    width: calc(100% + 8px);
+  }
+  .nav a {
+    flex: 1;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 4px;
+    border-radius: var(--r-sm) var(--r-sm) 0 0;
+    font-size: 13px;
+  }
+  .nav a.on {
+    background: transparent;
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  .nav .count {
+    margin-left: 0;
+  }
+  .side-foot {
+    display: none;
+  }
+  .main {
+    padding: 0;
+  }
+  .panel-main {
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .page-header {
+    padding: 12px 16px;
+  }
+  .page-title {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .page-title .sub {
+    flex-basis: 100%;
+    overflow: visible;
+    white-space: normal;
+  }
+  .page-actions {
+    margin-left: 0;
+  }
+  .page-header .tabs {
+    flex: 1 1 100%;
+    margin: 0 -4px;
+  }
+  .page-body {
+    overflow: visible;
+  }
+  .props {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+  .toasts {
+    right: 12px;
+    left: 12px;
+    bottom: 12px;
+    justify-items: stretch;
+  }
+  .toast {
+    max-width: none;
+  }
+}
+
+@media (max-width: 479px) {
+  /* Four tabs across a phone: the labels carry them. */
+  .nav a .ico {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .nav a,
+  .tab,
+  .cmdk-item {
+    min-height: 40px;
+  }
+  .cmdk-foot {
+    display: none;
+  }
+}
