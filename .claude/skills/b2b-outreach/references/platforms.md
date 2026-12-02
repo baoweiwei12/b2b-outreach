@@ -118,12 +118,43 @@ That is not a reply: note it in the lead's `notes`, don't log it as `reply`, kee
 
 Sourcing (not verified yet): search "<category> <city>" → Pages tab. Many salons keep a page even if inactive.
 
-## LinkedIn (distributors, chains, procurement) — not verified yet
+## LinkedIn (distributors, chains, procurement) — connection request verified 2026-12-02
 
-- Source: company search (beauty equipment distributor, spa supply, salon group) → People → owner, purchasing,
-  operations. Not useful for single small salons.
-- Send: Connect → Add a note (300 characters max). InMail needs a paid plan.
-- TBD after pilot.
+Only for distributors and chain owners / HQs, never single small salons. InMail needs a paid plan, so the first
+touch is a connection request with a note; a normal message works only after they accept.
+
+Finding the person:
+
+- Small chains often have no company page, and LinkedIn's own people / company search by business name turns up
+  only staff. Google works better: `site:linkedin.com/in "<business>" (founder OR owner OR CEO)`. Open the
+  profile and check that Experience (職歴) lists the business as a current role before using it.
+- Distributors (not verified yet): company search (beauty equipment distributor, spa supply, salon group) →
+  People → owner, purchasing, operations.
+
+Send (1 request with a note from a free personal account, Japanese UI):
+
+1. Navigate to `https://www.linkedin.com/in/<slug>/`. Check the name and the current role at the lead's business.
+2. Click the top-card Connect button (つながる / Connect) **by coordinate from a screenshot**; at 1316x905 it sat
+   near (279, 395). The page has several "…さんにつながりを申請する" links, and clicking a `find` ref landed on the
+   business-apps menu (ビジネス向け) instead; Escape closed it and nothing was sent.
+3. A dialog asks whether to add a note: click メッセージを追加 / Add a note. Never 挨拶なしで送信 / Send without
+   a note.
+4. The note box allows **200 characters** on a free account (not 300), and personalized invites have a monthly
+   quota: the dialog says how many are left ("今月はあと5件…" on 2026-12-02). When the quota runs out, stop
+   LinkedIn and ask the user; don't fall back to requests without a note on your own.
+5. The dialog lives in a shadow root, so `document.activeElement` is just `DIV#interop-outlet`. Click the
+   textarea, then walk into the shadow roots to check focus and, after typing, read the text back:
+   ```js
+   let a = document.activeElement;
+   while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+   ({ id: a.id, len: a.value.length, value: a.value })   // expect id "custom-message"
+   ```
+6. Click 送信 / Send. Sent = a dialog "つながりリクエストが送信されました", a toast "<name>さんに招待が送信されました",
+   and the top-card button turns into 承認待ち / Pending. A second prompt pushes identity verification (身元確認):
+   click 後で / Later.
+7. Log it with channel `linkedin`, and set the lead's `linkedin` (profile URL) and `contact_name`.
+
+Don't send a second request while one is pending. Follow-ups wait until they accept; then use メッセージ.
 
 ## YouTube (source only) — not verified yet
 

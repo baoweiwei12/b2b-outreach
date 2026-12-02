@@ -39,7 +39,7 @@ BLOCKS = {
     },
     "playbook.md": {
         "产品介绍（对方回复以后才用）": "replies only", "常见问题和回答": "replies only",
-        "邮件模板": "email", "LinkedIn 加好友附言（300 字符以内）": "LinkedIn",
+        "邮件模板": "email", "LinkedIn 加好友附言（200 字符以内，免费账号）": "LinkedIn",
     },
 }
 

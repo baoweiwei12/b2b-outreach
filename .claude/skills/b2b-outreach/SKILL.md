@@ -5,8 +5,9 @@ description: Daily low-volume B2B prospecting and outreach through the user's ow
 
 # B2B outreach
 
-Status: Google Maps sourcing verified 2026-12-01; Instagram, Facebook and Gmail sending verified 2026-12-02.
-LinkedIn and Instagram sourcing are not verified yet. Update
+Status: Google Maps sourcing verified 2026-12-01; Instagram, Facebook, Gmail and LinkedIn (connection request
+with a note) sending verified 2026-12-02. Instagram, Facebook and LinkedIn distributor sourcing are not verified
+yet. Update
 `references/platforms.md` after each run with what actually happened.
 
 This is a few-a-day, hand-quality workflow, not a mass sender. Volume is capped per day in the campaign file
@@ -148,7 +149,8 @@ language; keep their section headings unchanged, because `leads.py check` keys o
 
 ## Message rules
 
-- Short: DMs under ~60 words, emails under ~120 words. One question as the CTA, not a sales pitch.
+- Short: DMs under ~60 words, emails under ~120 words, LinkedIn connection notes 200 characters at most (free
+  account; count characters, not words). One question as the CTA, not a sales pitch.
 - The first line uses the hook, so it could only have been written to this business.
 - No two messages in a batch share the same opening or body. Vary structure, not just the name.
 - First DM on Instagram or Facebook carries no link and no price. Send material only after they reply.

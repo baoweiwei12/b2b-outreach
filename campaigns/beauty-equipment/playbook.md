@@ -83,11 +83,17 @@
 >
 > If you'd rather not hear from me, just reply "no thanks" and I won't follow up.
 
-## LinkedIn 加好友附言（300 字符以内）
+## LinkedIn 加好友附言（200 字符以内，免费账号）
 
-只发给经销商和连锁总部。
+只发给经销商和连锁总部。免费账号附言最多 200 字符，每月能带附言的邀请也有限额（2026-12-02 剩 5 条）。
+
+经销商版：
 
 > Hi {name}, I see {company} supplies {their category} to salons and spas. We supply head spa beds and are looking for distribution partners in {region}. Would love to connect.
+
+连锁老板版（2026-12-02 发给 Head Spa EN 创始人用过）：
+
+> Hi {name}, growing {business} to {N} {region} locations since {year}, with {hook}, is impressive. We supply head spa beds and would love to connect.
 
 ## 常见问题和回答
 

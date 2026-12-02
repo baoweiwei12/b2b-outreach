@@ -42,7 +42,7 @@
 
 待补充（主题要如实；落款必须有名字、公司、公司地址，最后一行写：If you'd rather not hear from me, just reply "no thanks" and I won't follow up.）
 
-## LinkedIn 加好友附言（300 字符以内）
+## LinkedIn 加好友附言（200 字符以内，免费账号）
 
 待补充（只发给经销商和连锁总部）
 
