@@ -5,7 +5,7 @@ description: Daily low-volume B2B prospecting and outreach through the user's ow
 
 # B2B outreach
 
-Status: Google Maps sourcing verified 2026-12-01; Instagram and Facebook sending verified 2026-12-02. Email,
+Status: Google Maps sourcing verified 2026-12-01; Instagram, Facebook and Gmail sending verified 2026-12-02.
 LinkedIn and Instagram sourcing are not verified yet. Update
 `references/platforms.md` after each run with what actually happened.
 
@@ -131,7 +131,9 @@ language; keep their section headings unchanged, because `leads.py check` keys o
    copying the text from the drafts file exactly. For each one:
    1. open the recipient's profile or page and check it is the lead (name, address);
    2. open the chat; if the thread already has messages, stop and check the tracker;
-   3. type the text, read the composer back with JavaScript and compare it with the approved text;
+   3. before every `type`, check `document.activeElement` is the intended field (a stray keystroke can trigger
+      site shortcuts); type the text, read the composer back with JavaScript and compare it with the approved
+      text and recipient;
    4. press Return, then confirm the message shows as sent (bubble plus timestamp, or "Sent");
    5. `leads.py log <campaign> <id> <channel> first|followup1|followup2 "<exact text sent>"`, and mark it
       `✅ 已发送 <date>` in the drafts file.

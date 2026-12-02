@@ -131,12 +131,37 @@ Sourcing (not verified yet): search "<category> <city>" → Pages tab. Many salo
   website / Instagram from the About section and contact them there.
 - The "view email address" button sits behind a CAPTCHA; leave it alone.
 
-## Email — not verified yet
+## Email (Gmail web) — send verified 2026-12-02 (one test email to the user's own address)
 
-- Send from the mailbox named in `campaign.md` (Gmail web UI in the user's Chrome).
-- Several Google accounts can be signed in at once and `mail.google.com/mail/u/<n>/` picks one by position.
-  A Google account without Gmail shows "Add Gmail to your Google Account" there. On 2026-12-02 both `u/0` and
-  `u/1` showed that page right after the user said they had signed in to Gmail, so open Gmail's account switcher
-  (top right) and pick the sender mailbox by name instead of guessing the index. Never put the address in a URL.
-- One email per lead, plain text, no attachments on the first touch.
-- TBD after pilot: signature handling, how to confirm it left the outbox.
+Send from the mailbox named in `campaign.md` 发件人, plain text, one email per lead, no attachments on the first touch.
+
+1. **Find the mailbox.** Several Google accounts can be signed in; `https://mail.google.com/mail/u/<n>/` opens them by
+   position (0, 1, 2...). The right one has the sender address in the tab title ("Inbox ... - <address> - Gmail").
+   A Google account without Gmail shows "Add Gmail to your Google Account": never fill that form, try the next `n`.
+   On 2026-12-02 the user's mailbox was `u/2`. Never put an address in a URL, and don't read the inbox.
+2. **Compose.** `find` "Compose button in the left sidebar", click it. A New Message window opens bottom right.
+3. **Check focus before every `type`.** Typing with focus outside a field goes to Gmail's keyboard shortcuts. On this
+   account single-key shortcuts were off, so the stray `?` only opened the shortcuts help panel; with shortcuts on,
+   letters can archive or delete mail. Check with
+   `({tag: document.activeElement?.tagName, aria: document.activeElement?.getAttribute('aria-label')})`.
+   If the help panel opens, click its "Close" link (top right), never "Enable".
+4. **To.** Click the "Recipients" line by coordinate, confirm focus is the `To recipients` combobox, then type the
+   address followed by a comma (`name@shop.com,`). The comma turns exactly that text into a chip; Enter or Tab may
+   pick an autocomplete suggestion instead.
+5. **Subject.** Click the Subject field and type the subject.
+6. **Body.** Clicking the "Message Body" element by `ref` did NOT move focus (it stayed on BODY) and the first attempt
+   lost the text. Click by coordinate inside the empty body area instead, confirm focus is `Message Body` with
+   `isContentEditable`, then type the body with `\n` line breaks.
+7. **Read it back** before sending:
+   ```js
+   (() => { const s = document.querySelector('input[name="subjectbox"]');
+     const d = s.closest('div[role="dialog"]') || s.closest('table') || document;
+     return { to: [...new Set([...d.querySelectorAll('[email]')].map(e => e.getAttribute('email')))],
+              subject: s.value,
+              body: d.querySelector('div[aria-label="Message Body"][contenteditable="true"]')?.innerText }; })()
+   ```
+   `to` must be exactly the one approved address. A blank line in the body reads back as `\n\n\n`; compare after
+   collapsing runs of newlines.
+8. **Send.** `find` "Send button of the compose window", click it. Sent = a "Message sent" alert
+   (`[role="alert"]`), the compose window gone, and the email at the top of `#sent`. Then log it.
+
