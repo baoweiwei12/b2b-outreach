@@ -78,21 +78,21 @@ Navigate to the site and run this once per site (works on Wix, Squarespace, Word
 
 ## Instagram (source + DM) — send verified 2026-12-02, sourcing not yet
 
-Send (2 DMs from a personal account, no warnings):
+Send (3 DMs from a personal account on 2026-12-02, no warnings):
 
 1. Navigate to `https://www.instagram.com/<handle>/`. Check the header (name, address) matches the lead.
 2. `find` "Message / 发消息 button on profile header" and click it. A small chat popup opens at the bottom right of
    the profile page (not the `/direct` inbox). An empty thread means no earlier contact; if it already holds
    messages, stop and check the tracker before sending anything.
 3. Click the popup's composer (placeholder "Message..." / "发消息...", bottom of the popup; at 1316x904 it sat near
-   (1090, 857)), then `type` the approved text in one go. Never press Return before the text is complete.
+   (1090, 857), at 1568x760 near (1405, 722)), then `type` the approved text in one go. Never press Return before the text is complete.
 4. Before sending, read the composer back and compare it with the approved text character for character:
    ```js
    [...document.querySelectorAll('div[role="textbox"][contenteditable="true"], textarea')]
      .map(e => (e.innerText || e.value || '').trim()).filter(Boolean)
    ```
 5. Press Return. Sent = the text shows as a blue bubble under a timestamp and the composer is empty
-   (zoom on the popup to see it). Then log it.
+   (a full screenshot shows it; `zoom` can fail if the viewport size changed). Then log it.
 
 The UI follows the account language (Chinese here: 关注 = Follow, 发消息 = Message). DMs to accounts that don't
 follow the sender land in their message requests. Still to learn: what a limit warning looks like.
