@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Quote sheets from 1688 products (internal + customer workbooks), shipped inside the skill folder.
+#   scripts/quote new <name>       scripts/quote check <items.json>
+#   scripts/quote build <items.json> --markup 30 --rate 7.2 [--images]      Help: scripts/quote --help
+#
+# Needs uv (https://docs.astral.sh/uv/); uv brings its own Python and installs the rest on first run.
+# Quote folders go to $OUTREACH_HOME/quotes (default ~/b2b-outreach/quotes), never into the skill folder.
+set -euo pipefail
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+
+if ! command -v uv >/dev/null 2>&1; then
+  echo "uv is not installed. Install it with:  brew install uv" >&2
+  echo "  (or: curl -LsSf https://astral.sh/uv/install.sh | sh), then open a new terminal." >&2
+  exit 1
+fi
+
+export OUTREACH_HOME="${OUTREACH_HOME:-$HOME/b2b-outreach}"
+exec uv run --quiet --script "$DIR/quote.py" "$@"

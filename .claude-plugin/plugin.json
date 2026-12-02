@@ -1,7 +1,7 @@
 {
   "name": "b2b-outreach",
-  "version": "0.3.0",
-  "description": "Daily, low-volume B2B prospecting and outreach from your own signed-in Chrome: find businesses, draft a personal message for each, approve every message in a local workbench, then send and log. Data stays on your computer.",
+  "version": "0.4.0",
+  "description": "Two skills that work from your own signed-in Chrome. b2b-outreach: daily, low-volume B2B prospecting and outreach - find businesses, draft a personal message for each, approve every message in a local workbench, then send and log. 1688-sourcing: find products on 1688.com in a category and price range and turn them into an internal price sheet and a customer quotation. Data stays on your computer.",
   "author": {
     "name": "baoweiwei12",
     "url": "https://github.com/baoweiwei12"
@@ -14,6 +14,9 @@
     "prospecting",
     "lead-generation",
     "b2b",
-    "sales"
+    "sales",
+    "sourcing",
+    "1688",
+    "quotation"
   ]
 }

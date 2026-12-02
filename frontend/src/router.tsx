@@ -3,6 +3,7 @@ import { Home, RouteError } from "./layout/Home";
 import { Layout } from "./layout/Layout";
 import { ApprovePage } from "./pages/Approve";
 import { LeadsPage } from "./pages/Leads";
+import { QuotePage, QuotesPage } from "./pages/Quotes";
 import { SettingsPage } from "./pages/Settings";
 import { TodayPage } from "./pages/Today";
 
@@ -22,6 +23,15 @@ export const router = createBrowserRouter([
           { path: "approve", element: <ApprovePage /> },
           { path: "leads", element: <LeadsPage /> },
           { path: "settings", element: <SettingsPage /> },
+        ],
+      },
+      {
+        // 报价单 belongs to no campaign: the shell shows the campaign used last.
+        path: "quotes",
+        element: <Layout />,
+        children: [
+          { index: true, element: <QuotesPage /> },
+          { path: ":run", element: <QuotePage /> },
         ],
       },
       { path: "*", element: <Navigate to="/" replace /> },

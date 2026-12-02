@@ -13,6 +13,7 @@ import "./styles/today.css";
 import "./styles/approve.css";
 import "./styles/leads.css";
 import "./styles/settings.css";
+import "./styles/quotes.css";
 import { ConfirmProvider } from "./ui/Confirm";
 import { ToastProvider } from "./ui/Toast";
 

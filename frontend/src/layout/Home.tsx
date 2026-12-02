@@ -17,11 +17,12 @@ function Splash({ children }: { children: ReactNode }) {
   );
 }
 
-/** "/" goes to the first campaign's Today page. */
+/** "/" goes to the first campaign's Today page, or to 报价单 when there is no campaign. */
 export function Home() {
   const q = useCampaigns();
   const first = q.data?.campaigns[0];
   if (first) return <Navigate to={`/c/${encodeURIComponent(first.name)}/today`} replace />;
+  if (q.data) return <Navigate to="/quotes" replace />;
   return (
     <Splash>
       {q.isError ? (
@@ -30,8 +31,6 @@ export function Home() {
             ? `出错了：${q.error.message}`
             : "连不上工作台服务。请让 Claude 或 Codex 启动工作台（skill 里的 scripts/outreach serve），然后刷新。"}
         </div>
-      ) : q.data ? (
-        <p className="subtle">{q.data.root} 下面还没有项目。在 Claude Code 里说「新建 campaign」。</p>
       ) : (
         <p className="subtle">连接中…</p>
       )}

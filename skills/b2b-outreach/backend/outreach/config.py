@@ -28,6 +28,8 @@ class Settings:
     db_url: str
     frontend_dist: Path
     presets_dir: Path
+    quotes_dir: Path
+    quote_script: Path
 
     @property
     def db_path(self) -> Path | None:
@@ -50,6 +52,10 @@ def get_settings() -> Settings:
         db_url=os.environ.get("OUTREACH_DB_URL") or f"sqlite:///{data / 'outreach.db'}",
         frontend_dist=_path("OUTREACH_FRONTEND_DIST", SKILL_DIR / "web"),
         presets_dir=_path("OUTREACH_PRESETS_DIR", SKILL_DIR / "presets"),
+        # 报价单: runs written by the 1688-sourcing skill, and its quote command (a sibling skill folder
+        # in the plugin, in ~/.agents/skills and in this repository).
+        quotes_dir=_path("OUTREACH_QUOTES_DIR", home / "quotes"),
+        quote_script=_path("OUTREACH_QUOTE_SCRIPT", SKILL_DIR.parent / "1688-sourcing" / "scripts" / "quote.py"),
     )
 
 

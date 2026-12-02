@@ -1,0 +1,436 @@
+/* 报价单: the list of quote runs, one run's rebuild bar and item table. */
+
+.nav-sep {
+  height: 1px;
+  margin: 8px 8px;
+  background: var(--line);
+}
+
+/* Breadcrumb in the page header (报价单 › 女士手提包). */
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.crumb a {
+  color: var(--ink-3);
+  transition: color var(--t-fast);
+}
+.crumb a:hover {
+  color: var(--ink);
+}
+
+/* ---- list ---------------------------------------------------------------------------------- */
+
+.quotes {
+  padding: 12px 16px 24px;
+}
+.qlist {
+  display: grid;
+  gap: 1px;
+}
+.qrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 220px 130px 14px;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 12px;
+  border-radius: var(--r-md);
+  transition: background-color var(--t-fast);
+}
+.qlist > li + li .qrow {
+  box-shadow: 0 -1px 0 var(--line);
+}
+.qrow:hover {
+  background: var(--s2);
+}
+.qrow:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+.qrow-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.qrow-title {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.qrow-meta {
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+.qrow-num {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+.qrow-num .lbl {
+  overflow: hidden;
+  color: var(--ink-4);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qrow-go {
+  color: var(--ink-4);
+}
+.qstate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.qstate.warn {
+  color: var(--warn);
+}
+.qstate.bad {
+  color: var(--danger);
+}
+.quotes-root {
+  margin-top: 16px;
+  padding: 0 12px;
+}
+
+/* ---- rebuild bar --------------------------------------------------------------------------- */
+
+.buildbar {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  padding: 12px 16px 12px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--s1);
+}
+.bfields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+.bfield {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.bfield .input {
+  width: 72px;
+  padding: 5px 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.bfield select.input {
+  width: 84px;
+}
+.bcustomer .input {
+  width: 180px;
+}
+.blabel {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.bunit {
+  color: var(--ink-4);
+}
+.bcheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+.bcheck input {
+  accent-color: var(--accent);
+}
+.bfields > .btn {
+  margin-left: auto;
+}
+.bnote {
+  min-height: 18px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+.berror {
+  max-height: 160px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid rgb(209 97 93 / 0.4);
+  border-radius: var(--r-md);
+  background: rgb(209 97 93 / 0.08);
+  color: #f0b4b1;
+  font: 12px/1.5 var(--mono);
+  white-space: pre-wrap;
+  overflow: auto;
+}
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- item table ---------------------------------------------------------------------------- */
+
+.quote-body {
+  padding: 4px 8px 24px;
+}
+.quote-body .banner {
+  margin: 12px 8px;
+}
+.qtable-wrap {
+  overflow-x: auto;
+}
+.qtable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.qtable th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--s1);
+  color: var(--ink-4);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.qtable td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  vertical-align: middle;
+}
+.qitem {
+  cursor: pointer;
+  transition: background-color var(--t-fast);
+}
+.qitem:hover,
+.qitem.open {
+  background: var(--s2);
+}
+.qitem.open td {
+  border-bottom-color: transparent;
+}
+.qtable .c-no {
+  width: 56px;
+}
+.qtable .c-photo {
+  width: 60px;
+}
+.qtable .c-num {
+  text-align: right;
+  white-space: nowrap;
+}
+.qtable .c-shop {
+  width: 190px;
+  max-width: 190px;
+}
+.qtable .c-act {
+  width: 64px;
+  text-align: right;
+}
+.qtable .c-name {
+  max-width: 0; /* let the name column take the rest and ellipsize */
+  width: 100%;
+}
+.qtable .strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.qexp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+.qexp:hover {
+  color: var(--ink);
+}
+.qexp:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus);
+}
+.qphoto {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-sm);
+  background: var(--s3);
+  object-fit: cover;
+}
+.qphoto.none {
+  border: 1px dashed var(--line-2);
+  background: transparent;
+}
+.qname {
+  color: var(--ink);
+  font-weight: 500;
+}
+.qzh {
+  margin-top: 2px;
+  color: var(--ink-4);
+  font-size: 12px;
+}
+.c-shop .qzh {
+  white-space: nowrap;
+}
+.qitem.out td,
+.qmore.out td {
+  color: var(--ink-4);
+}
+.qitem.out .qname {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--line-3);
+}
+.qitem.out .qphoto {
+  opacity: 0.45;
+}
+
+.qmore td {
+  padding: 4px 10px 16px 66px;
+  background: var(--s2);
+}
+.qdetail {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  gap: 24px;
+}
+.qladder {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.qladder table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.qladder th,
+.qladder td {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-3);
+  font-weight: 400;
+  text-align: left;
+}
+.qladder td {
+  color: var(--ink-2);
+}
+.qladder .c-num {
+  padding-left: 12px;
+  text-align: right;
+}
+.qlink {
+  justify-self: start;
+  font-size: 13px;
+}
+.qdetail .props {
+  align-content: start;
+  font-size: 13px;
+}
+.qdetail .props dt {
+  color: var(--ink-4);
+}
+.qout {
+  margin-top: 24px;
+}
+.qout .block-title {
+  margin: 0 0 4px;
+  padding: 0 10px;
+}
+
+@media (max-width: 1023px) {
+  .qrow {
+    grid-template-columns: minmax(0, 1fr) 200px 120px 14px;
+  }
+  .qrow .qrow-cost {
+    display: none;
+  }
+  .qtable .c-shop {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .nav-sep {
+    display: none;
+  }
+  .quotes {
+    padding: 8px 8px 24px;
+  }
+  .qrow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+  .qrow .qrow-num {
+    display: none;
+  }
+  .qrow-go {
+    display: none;
+  }
+  .buildbar {
+    padding: 12px 16px;
+  }
+  .bfields > .btn {
+    margin-left: 0;
+  }
+  /* A phone keeps photo, name, the two prices and the button; a tap on the row opens the rest. */
+  .qtable .c-no,
+  .qtable .c-moq {
+    display: none;
+  }
+  .qtable .c-photo {
+    width: 52px;
+  }
+  .qtable .c-name {
+    min-width: 128px;
+  }
+  .qtable th,
+  .qtable td {
+    padding-right: 6px;
+    padding-left: 6px;
+  }
+  .qmore td {
+    padding-left: 10px;
+  }
+  .qdetail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+.quotes-root {
+  overflow-wrap: anywhere;
+}

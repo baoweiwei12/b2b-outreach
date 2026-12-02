@@ -1,17 +1,17 @@
 /**
- * ⌘K: jump to a page, a campaign, a lead or a draft. Navigation only: nothing here approves,
- * skips or changes anything.
+ * ⌘K: jump to a page, a campaign, a lead, a draft or a quote. Navigation only: nothing here
+ * approves, skips or changes anything.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { useCampaigns, useDrafts, useLeads } from "../api/queries";
+import { useCampaigns, useDrafts, useLeads, useQuotes } from "../api/queries";
 import { group } from "../lib/drafts";
 import { cx } from "../lib/format";
-import { useCampaign, useStatusLabels } from "../lib/hooks";
+import { useStatusLabels } from "../lib/hooks";
 import { channelLabel } from "../lib/labels";
 import { DRAFT_LABEL, draftKind } from "../lib/status";
 import { DraftStatusIcon, LeadStatusIcon } from "./bits";
-import { CampaignIcon, InboxIcon, SlidersIcon, TodayIcon, UsersIcon } from "./icons";
+import { CampaignIcon, InboxIcon, QuoteIcon, SlidersIcon, TodayIcon, UsersIcon } from "./icons";
 
 type Cmd = { id: string; group: string; label: string; hint?: string; icon: ReactNode; keys: string; path: string };
 
@@ -28,15 +28,16 @@ function matches(hay: string, tokens: string[]): boolean {
   return tokens.every((t) => h.includes(t));
 }
 
-export function CommandMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** `campaign` is the one the sidebar shows ("" when there is none: only 报价单 is listed). */
+export function CommandMenu({ open, onClose, campaign: c }: { open: boolean; onClose: () => void; campaign: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  const c = useCampaign();
   const campaigns = useCampaigns().data?.campaigns ?? [];
   const leads = useLeads(c).data;
   const drafts = useDrafts(c).data;
+  const quotes = useQuotes().data?.runs;
   const labels = useStatusLabels();
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
@@ -62,10 +63,12 @@ export function CommandMenu({ open, onClose }: { open: boolean; onClose: () => v
     const tokens = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const out: Cmd[] = [];
     const base = `/c/${encodeURIComponent(c)}`;
-    for (const [page, label, keys, icon] of PAGES) {
+    for (const [page, label, keys, icon] of c ? PAGES : []) {
       if (matches(`${label} ${keys}`, tokens))
         out.push({ id: `p-${page}`, group: "页面", label: `打开${label}`, icon, keys, path: `${base}/${page}` });
     }
+    if (matches("报价单 quotes quotation baojiadan 1688", tokens))
+      out.push({ id: "p-quotes", group: "页面", label: "打开报价单", icon: <QuoteIcon />, keys: "quotes", path: "/quotes" });
     for (const x of campaigns) {
       if (matches(`${x.name} 项目 campaign`, tokens))
         out.push({
@@ -80,6 +83,21 @@ export function CommandMenu({ open, onClose }: { open: boolean; onClose: () => v
     }
     if (tokens.length) {
       let n = 0;
+      for (const r of quotes ?? []) {
+        if (n >= MAX_PER_GROUP) break;
+        if (!matches(`${r.query} ${r.name} 报价单 quote`, tokens)) continue;
+        n++;
+        out.push({
+          id: `q-${r.name}`,
+          group: "报价单",
+          label: r.query,
+          hint: `${r.searched_at.slice(5)} · ${r.count} 款`,
+          icon: <QuoteIcon />,
+          keys: r.name,
+          path: `/quotes/${encodeURIComponent(r.name)}`,
+        });
+      }
+      n = 0;
       for (const l of leads ?? []) {
         if (n >= MAX_PER_GROUP) break;
         if (!matches(`${l.id} ${l.business} ${l.city} ${l.email} ${l.instagram} ${l.contact_name}`, tokens)) continue;
@@ -112,7 +130,7 @@ export function CommandMenu({ open, onClose }: { open: boolean; onClose: () => v
       }
     }
     return out;
-  }, [q, c, campaigns, leads, drafts, labels]);
+  }, [q, c, campaigns, leads, drafts, quotes, labels]);
 
   const at = Math.min(active, Math.max(0, cmds.length - 1));
   useEffect(() => {
@@ -145,7 +163,7 @@ export function CommandMenu({ open, onClose }: { open: boolean; onClose: () => v
             ref={input}
             className="cmdk-input"
             value={q}
-            placeholder="跳转到页面、项目、客户或草稿…"
+            placeholder="跳转到页面、项目、客户、草稿或报价单…"
             role="combobox"
             aria-expanded="true"
             aria-controls="cmdk-list"

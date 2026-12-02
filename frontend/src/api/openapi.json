@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Outreach workbench",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "paths": {
     "/api/health": {
@@ -1161,6 +1161,369 @@
           }
         }
       }
+    },
+    "/api/quotes": {
+      "get": {
+        "summary": "List Quotes",
+        "operationId": "list_quotes_api_quotes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{name}": {
+      "get": {
+        "summary": "Get Quote",
+        "operationId": "get_quote_api_quotes__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{name}/items/{offer_id}": {
+      "patch": {
+        "summary": "Patch Quote Item",
+        "operationId": "patch_quote_item_api_quotes__name__items__offer_id__patch",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteItemPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{name}/build": {
+      "post": {
+        "summary": "Build Quote",
+        "operationId": "build_quote_api_quotes__name__build_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteBuild"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quotes/{name}/open": {
+      "post": {
+        "summary": "Open Quote",
+        "operationId": "open_quote_api_quotes__name__open_post",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteOpen"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOpened"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1886,6 +2249,644 @@
           "recent"
         ],
         "title": "Overview"
+      },
+      "QuoteBuild": {
+        "properties": {
+          "markup": {
+            "type": "string",
+            "maxLength": 12,
+            "title": "Markup",
+            "description": "Percent added to the supplier price, e.g. 30"
+          },
+          "rate": {
+            "type": "string",
+            "maxLength": 12,
+            "title": "Rate",
+            "description": "Yuan per unit of the currency, e.g. 7.2"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3,
+            "title": "Currency",
+            "default": "USD"
+          },
+          "customer": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Customer",
+            "default": ""
+          },
+          "images": {
+            "type": "boolean",
+            "title": "Images",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "markup",
+          "rate"
+        ],
+        "title": "QuoteBuild"
+      },
+      "QuoteBuildInfo": {
+        "properties": {
+          "built_at": {
+            "type": "string",
+            "title": "Built At"
+          },
+          "markup": {
+            "type": "string",
+            "title": "Markup"
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "customer": {
+            "type": "string",
+            "title": "Customer"
+          },
+          "terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Terms"
+          },
+          "images": {
+            "type": "boolean",
+            "title": "Images"
+          },
+          "internal_file": {
+            "type": "string",
+            "title": "Internal File"
+          },
+          "customer_file": {
+            "type": "string",
+            "title": "Customer File"
+          },
+          "internal_exists": {
+            "type": "boolean",
+            "title": "Internal Exists"
+          },
+          "customer_exists": {
+            "type": "boolean",
+            "title": "Customer Exists"
+          }
+        },
+        "type": "object",
+        "required": [
+          "built_at",
+          "markup",
+          "rate",
+          "currency",
+          "symbol",
+          "customer",
+          "terms",
+          "images",
+          "internal_file",
+          "customer_file",
+          "internal_exists",
+          "customer_exists"
+        ],
+        "title": "QuoteBuildInfo"
+      },
+      "QuoteDetail": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The run's folder name under the quotes folder"
+          },
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
+          },
+          "searched_at": {
+            "type": "string",
+            "title": "Searched At"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "Items that go into the quote"
+          },
+          "excluded": {
+            "type": "integer",
+            "title": "Excluded"
+          },
+          "moq_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moq Min",
+            "description": "Lowest MOQ price in yuan among the items in the quote"
+          },
+          "moq_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moq Max"
+          },
+          "sell_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Min",
+            "description": "Lowest quoted MOQ price in the last build"
+          },
+          "sell_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Max"
+          },
+          "built": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuoteBuildInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "items.json changed since the last build"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem",
+            "description": "Why items.json could not be read; empty when fine"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "tool": {
+            "type": "boolean",
+            "title": "Tool"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "query",
+          "price_min",
+          "price_max",
+          "searched_at",
+          "count",
+          "excluded",
+          "moq_min",
+          "moq_max",
+          "sell_min",
+          "sell_max",
+          "built",
+          "stale",
+          "problem",
+          "path",
+          "tool",
+          "items"
+        ],
+        "title": "QuoteDetail"
+      },
+      "QuoteItem": {
+        "properties": {
+          "offer_id": {
+            "type": "string",
+            "title": "Offer Id"
+          },
+          "no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No",
+            "description": "Row number in the last build; null when the item was not in it"
+          },
+          "excluded": {
+            "type": "boolean",
+            "title": "Excluded",
+            "description": "Marked out of the quote (items.json \"exclude\": true)"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "name_en": {
+            "type": "string",
+            "title": "Name En"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "photo": {
+            "type": "boolean",
+            "title": "Photo"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "moq": {
+            "type": "integer",
+            "title": "Moq"
+          },
+          "tiers": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteTier"
+            },
+            "type": "array",
+            "title": "Tiers"
+          },
+          "shop": {
+            "type": "string",
+            "title": "Shop"
+          },
+          "sales": {
+            "type": "string",
+            "title": "Sales"
+          },
+          "shipping": {
+            "type": "string",
+            "title": "Shipping"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "ratings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Ratings"
+          },
+          "material": {
+            "type": "string",
+            "title": "Material"
+          },
+          "material_en": {
+            "type": "string",
+            "title": "Material En"
+          },
+          "size_cm": {
+            "type": "string",
+            "title": "Size Cm"
+          },
+          "colors": {
+            "type": "string",
+            "title": "Colors"
+          },
+          "colors_en": {
+            "type": "string",
+            "title": "Colors En"
+          },
+          "weight_g": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight G"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offer_id",
+          "no",
+          "excluded",
+          "title",
+          "name_en",
+          "url",
+          "photo",
+          "unit",
+          "moq",
+          "tiers",
+          "shop",
+          "sales",
+          "shipping",
+          "tags",
+          "ratings",
+          "material",
+          "material_en",
+          "size_cm",
+          "colors",
+          "colors_en",
+          "weight_g",
+          "notes"
+        ],
+        "title": "QuoteItem"
+      },
+      "QuoteItemPatch": {
+        "properties": {
+          "excluded": {
+            "type": "boolean",
+            "title": "Excluded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "excluded"
+        ],
+        "title": "QuoteItemPatch"
+      },
+      "QuoteList": {
+        "properties": {
+          "root": {
+            "type": "string",
+            "title": "Root"
+          },
+          "tool": {
+            "type": "boolean",
+            "title": "Tool",
+            "description": "The quote command and uv were found, so the page can rebuild"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteSummary"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "root",
+          "tool",
+          "runs"
+        ],
+        "title": "QuoteList"
+      },
+      "QuoteOpen": {
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "internal",
+              "folder"
+            ],
+            "title": "Target"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target"
+        ],
+        "title": "QuoteOpen"
+      },
+      "QuoteOpened": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "QuoteOpened"
+      },
+      "QuoteSummary": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The run's folder name under the quotes folder"
+          },
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
+          },
+          "searched_at": {
+            "type": "string",
+            "title": "Searched At"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "Items that go into the quote"
+          },
+          "excluded": {
+            "type": "integer",
+            "title": "Excluded"
+          },
+          "moq_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moq Min",
+            "description": "Lowest MOQ price in yuan among the items in the quote"
+          },
+          "moq_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moq Max"
+          },
+          "sell_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Min",
+            "description": "Lowest quoted MOQ price in the last build"
+          },
+          "sell_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell Max"
+          },
+          "built": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuoteBuildInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "items.json changed since the last build"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem",
+            "description": "Why items.json could not be read; empty when fine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "query",
+          "price_min",
+          "price_max",
+          "searched_at",
+          "count",
+          "excluded",
+          "moq_min",
+          "moq_max",
+          "sell_min",
+          "sell_max",
+          "built",
+          "stale",
+          "problem"
+        ],
+        "title": "QuoteSummary"
+      },
+      "QuoteTier": {
+        "properties": {
+          "min_qty": {
+            "type": "integer",
+            "title": "Min Qty"
+          },
+          "cny": {
+            "type": "string",
+            "title": "Cny",
+            "description": "Supplier price per unit in yuan, two decimals"
+          },
+          "sell": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell",
+            "description": "Quoted price per unit in the last build, two decimals; null if not in it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_qty",
+          "cny",
+          "sell"
+        ],
+        "title": "QuoteTier"
       },
       "SkipBody": {
         "properties": {

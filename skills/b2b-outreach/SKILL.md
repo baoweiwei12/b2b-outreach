@@ -48,7 +48,9 @@ background if your shell tool can keep a process running (Claude Code: Bash with
 ask the user to run `outreach serve --open` (full path) in a terminal window and leave it open. Running `serve`
 again while it is up just reports that it is running. Pages: `/c/<campaign>/today` (今日), `/approve` (待批准),
 `/leads` (客户, `?lead=L0001` opens one), `/settings` (设置: what is still 待补充, and an editor for both docs).
-The user approves, edits and skips drafts there.
+The user approves, edits and skips drafts there. `/quotes` (报价单) is not part of a campaign: it lists the quote
+runs the 1688-sourcing skill made, and there the user can take items out or back in, rebuild the two workbooks
+with another markup, rate, currency or customer (it runs that skill's `quote build`), and open the files.
 **Approval happens only in the workbench, by the user's own click**: it records the time and a fingerprint of
 the exact recipient, subject and text; `ready` lists only drafts approved today and unchanged since; the command
 line has no approve command on purpose.
@@ -273,6 +275,7 @@ commit it; `setup` applies it on everyone's computer. After changing the API: `s
 ../../frontend/src/api/openapi.json` (from the skill folder) and `pnpm --dir frontend gen:api` (a test fails while
 they are out of date). Frontend: `pnpm --dir frontend dev` (port 5173, proxies `/api` to a running
 `outreach serve`), `pnpm --dir frontend typecheck`, and `pnpm --dir frontend build`, which writes the page into
-`skills/b2b-outreach/web/`; commit that folder, since installs ship it as is. Bump the version in
-`plugin.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and `backend/pyproject.toml`
-(plus `outreach/__init__.py`) for each release; Claude Code and Codex use it to offer the update.
+`skills/b2b-outreach/web/`; commit that folder, since installs ship it as is. Bump the plugin version in
+`plugin.json`, `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` for each release (Claude Code
+and Codex use it to offer the update), and `backend/pyproject.toml` plus `outreach/__init__.py` when the backend
+changes. The same plugin also ships the `1688-sourcing` skill (`skills/1688-sourcing/`).

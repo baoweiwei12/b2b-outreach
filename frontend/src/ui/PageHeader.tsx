@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { cx } from "../lib/format";
+import { ChevronIcon } from "./icons";
 
 /** The slim bar on top of every page: title and count, view tabs, actions on the right. */
 export function PageHeader({
@@ -8,16 +10,25 @@ export function PageHeader({
   sub,
   tabs,
   actions,
+  back,
 }: {
   title: string;
   count?: ReactNode;
   sub?: ReactNode;
   tabs?: ReactNode;
   actions?: ReactNode;
+  /** A breadcrumb to the parent page, shown before the title. */
+  back?: { to: string; label: string };
 }) {
   return (
     <header className="page-header">
       <div className="page-title">
+        {back && (
+          <span className="crumb">
+            <Link to={back.to}>{back.label}</Link>
+            <ChevronIcon dir="right" size={12} />
+          </span>
+        )}
         <h1>{title}</h1>
         {count !== undefined && <span className="count tnum">{count}</span>}
         {sub && <span className="sub ellipsis">{sub}</span>}

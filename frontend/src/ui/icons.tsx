@@ -226,6 +226,17 @@ export const CheckIcon = (p: IconProps) => (
     <path d="m3.5 8.5 3 3 6-6.5" {...stroke} />
   </Svg>
 );
+export const QuoteIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M2.25 3.5v3.55c0 .4.16.78.44 1.06l5.2 5.2a1.25 1.25 0 0 0 1.77 0l3.56-3.56a1.25 1.25 0 0 0 0-1.77l-5.2-5.2a1.5 1.5 0 0 0-1.06-.44H3.5A1.25 1.25 0 0 0 2.25 3.5Z" {...stroke} />
+    <circle cx="5.25" cy="5.25" r="1" fill="currentColor" />
+  </Svg>
+);
+export const RefreshIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M13.25 8a5.25 5.25 0 1 1-1.54-3.71M13.25 2.5v2.75H10.5" {...stroke} />
+  </Svg>
+);
 export const CampaignIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M2.25 4.25A1.5 1.5 0 0 1 3.75 2.75h2.5l1.5 1.5h4.5a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5h-8.5a1.5 1.5 0 0 1-1.5-1.5z" {...stroke} />

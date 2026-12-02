@@ -1,6 +1,8 @@
 """Request and response shapes of the workbench API (the frontend types are generated from these)."""
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from . import rules
@@ -206,3 +208,100 @@ class LeadPatch(BaseModel):
 class DocSave(BaseModel):
     text: str
     version: str = Field(description="The `version` the page loaded; saving fails if the file changed since")
+
+
+# ---- 报价单 (quote runs from the 1688-sourcing skill) ----------------------------------------------
+
+class QuoteTier(BaseModel):
+    min_qty: int
+    cny: str = Field(description="Supplier price per unit in yuan, two decimals")
+    sell: str | None = Field(description="Quoted price per unit in the last build, two decimals; null if not in it")
+
+
+class QuoteItem(BaseModel):
+    offer_id: str
+    no: int | None = Field(description="Row number in the last build; null when the item was not in it")
+    excluded: bool = Field(description="Marked out of the quote (items.json \"exclude\": true)")
+    title: str
+    name_en: str
+    url: str
+    photo: bool
+    unit: str
+    moq: int
+    tiers: list[QuoteTier]
+    shop: str
+    sales: str
+    shipping: str
+    tags: list[str]
+    ratings: dict[str, str]
+    material: str
+    material_en: str
+    size_cm: str
+    colors: str
+    colors_en: str
+    weight_g: int | None
+    notes: str
+
+
+class QuoteBuildInfo(BaseModel):
+    built_at: str
+    markup: str
+    rate: str
+    currency: str
+    symbol: str
+    customer: str
+    terms: list[str]
+    images: bool
+    internal_file: str
+    customer_file: str
+    internal_exists: bool
+    customer_exists: bool
+
+
+class QuoteSummary(BaseModel):
+    name: str = Field(description="The run's folder name under the quotes folder")
+    query: str
+    price_min: str | None
+    price_max: str | None
+    searched_at: str
+    count: int = Field(description="Items that go into the quote")
+    excluded: int
+    moq_min: str | None = Field(description="Lowest MOQ price in yuan among the items in the quote")
+    moq_max: str | None
+    sell_min: str | None = Field(description="Lowest quoted MOQ price in the last build")
+    sell_max: str | None
+    built: QuoteBuildInfo | None
+    stale: bool = Field(description="items.json changed since the last build")
+    problem: str = Field(description="Why items.json could not be read; empty when fine")
+
+
+class QuoteList(BaseModel):
+    root: str
+    tool: bool = Field(description="The quote command and uv were found, so the page can rebuild")
+    runs: list[QuoteSummary]
+
+
+class QuoteDetail(QuoteSummary):
+    path: str
+    tool: bool
+    items: list[QuoteItem]
+
+
+class QuoteBuild(BaseModel):
+    markup: str = Field(max_length=12, description="Percent added to the supplier price, e.g. 30")
+    rate: str = Field(max_length=12, description="Yuan per unit of the currency, e.g. 7.2")
+    currency: str = Field(default="USD", max_length=3)
+    customer: str = Field(default="", max_length=80)
+    images: bool = True
+
+
+class QuoteItemPatch(BaseModel):
+    excluded: bool
+
+
+class QuoteOpen(BaseModel):
+    target: Literal["customer", "internal", "folder"]
+
+
+class QuoteOpened(BaseModel):
+    path: str

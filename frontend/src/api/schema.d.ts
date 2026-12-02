@@ -227,6 +227,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Quotes */
+        get: operations["list_quotes_api_quotes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Quote */
+        get: operations["get_quote_api_quotes__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{name}/items/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Quote Item */
+        patch: operations["patch_quote_item_api_quotes__name__items__offer_id__patch"];
+        trace?: never;
+    };
+    "/api/quotes/{name}/build": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Build Quote */
+        post: operations["build_quote_api_quotes__name__build_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quotes/{name}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open Quote */
+        post: operations["open_quote_api_quotes__name__open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -517,6 +602,263 @@ export interface components {
              * @description Latest messages, sent and received, newest first
              */
             recent: components["schemas"]["LogOut"][];
+        };
+        /** QuoteBuild */
+        QuoteBuild: {
+            /**
+             * Markup
+             * @description Percent added to the supplier price, e.g. 30
+             */
+            markup: string;
+            /**
+             * Rate
+             * @description Yuan per unit of the currency, e.g. 7.2
+             */
+            rate: string;
+            /**
+             * Currency
+             * @default USD
+             */
+            currency: string;
+            /**
+             * Customer
+             * @default
+             */
+            customer: string;
+            /**
+             * Images
+             * @default true
+             */
+            images: boolean;
+        };
+        /** QuoteBuildInfo */
+        QuoteBuildInfo: {
+            /** Built At */
+            built_at: string;
+            /** Markup */
+            markup: string;
+            /** Rate */
+            rate: string;
+            /** Currency */
+            currency: string;
+            /** Symbol */
+            symbol: string;
+            /** Customer */
+            customer: string;
+            /** Terms */
+            terms: string[];
+            /** Images */
+            images: boolean;
+            /** Internal File */
+            internal_file: string;
+            /** Customer File */
+            customer_file: string;
+            /** Internal Exists */
+            internal_exists: boolean;
+            /** Customer Exists */
+            customer_exists: boolean;
+        };
+        /** QuoteDetail */
+        QuoteDetail: {
+            /**
+             * Name
+             * @description The run's folder name under the quotes folder
+             */
+            name: string;
+            /** Query */
+            query: string;
+            /** Price Min */
+            price_min: string | null;
+            /** Price Max */
+            price_max: string | null;
+            /** Searched At */
+            searched_at: string;
+            /**
+             * Count
+             * @description Items that go into the quote
+             */
+            count: number;
+            /** Excluded */
+            excluded: number;
+            /**
+             * Moq Min
+             * @description Lowest MOQ price in yuan among the items in the quote
+             */
+            moq_min: string | null;
+            /** Moq Max */
+            moq_max: string | null;
+            /**
+             * Sell Min
+             * @description Lowest quoted MOQ price in the last build
+             */
+            sell_min: string | null;
+            /** Sell Max */
+            sell_max: string | null;
+            built: components["schemas"]["QuoteBuildInfo"] | null;
+            /**
+             * Stale
+             * @description items.json changed since the last build
+             */
+            stale: boolean;
+            /**
+             * Problem
+             * @description Why items.json could not be read; empty when fine
+             */
+            problem: string;
+            /** Path */
+            path: string;
+            /** Tool */
+            tool: boolean;
+            /** Items */
+            items: components["schemas"]["QuoteItem"][];
+        };
+        /** QuoteItem */
+        QuoteItem: {
+            /** Offer Id */
+            offer_id: string;
+            /**
+             * No
+             * @description Row number in the last build; null when the item was not in it
+             */
+            no: number | null;
+            /**
+             * Excluded
+             * @description Marked out of the quote (items.json "exclude": true)
+             */
+            excluded: boolean;
+            /** Title */
+            title: string;
+            /** Name En */
+            name_en: string;
+            /** Url */
+            url: string;
+            /** Photo */
+            photo: boolean;
+            /** Unit */
+            unit: string;
+            /** Moq */
+            moq: number;
+            /** Tiers */
+            tiers: components["schemas"]["QuoteTier"][];
+            /** Shop */
+            shop: string;
+            /** Sales */
+            sales: string;
+            /** Shipping */
+            shipping: string;
+            /** Tags */
+            tags: string[];
+            /** Ratings */
+            ratings: {
+                [key: string]: string;
+            };
+            /** Material */
+            material: string;
+            /** Material En */
+            material_en: string;
+            /** Size Cm */
+            size_cm: string;
+            /** Colors */
+            colors: string;
+            /** Colors En */
+            colors_en: string;
+            /** Weight G */
+            weight_g: number | null;
+            /** Notes */
+            notes: string;
+        };
+        /** QuoteItemPatch */
+        QuoteItemPatch: {
+            /** Excluded */
+            excluded: boolean;
+        };
+        /** QuoteList */
+        QuoteList: {
+            /** Root */
+            root: string;
+            /**
+             * Tool
+             * @description The quote command and uv were found, so the page can rebuild
+             */
+            tool: boolean;
+            /** Runs */
+            runs: components["schemas"]["QuoteSummary"][];
+        };
+        /** QuoteOpen */
+        QuoteOpen: {
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "customer" | "internal" | "folder";
+        };
+        /** QuoteOpened */
+        QuoteOpened: {
+            /** Path */
+            path: string;
+        };
+        /** QuoteSummary */
+        QuoteSummary: {
+            /**
+             * Name
+             * @description The run's folder name under the quotes folder
+             */
+            name: string;
+            /** Query */
+            query: string;
+            /** Price Min */
+            price_min: string | null;
+            /** Price Max */
+            price_max: string | null;
+            /** Searched At */
+            searched_at: string;
+            /**
+             * Count
+             * @description Items that go into the quote
+             */
+            count: number;
+            /** Excluded */
+            excluded: number;
+            /**
+             * Moq Min
+             * @description Lowest MOQ price in yuan among the items in the quote
+             */
+            moq_min: string | null;
+            /** Moq Max */
+            moq_max: string | null;
+            /**
+             * Sell Min
+             * @description Lowest quoted MOQ price in the last build
+             */
+            sell_min: string | null;
+            /** Sell Max */
+            sell_max: string | null;
+            built: components["schemas"]["QuoteBuildInfo"] | null;
+            /**
+             * Stale
+             * @description items.json changed since the last build
+             */
+            stale: boolean;
+            /**
+             * Problem
+             * @description Why items.json could not be read; empty when fine
+             */
+            problem: string;
+        };
+        /** QuoteTier */
+        QuoteTier: {
+            /** Min Qty */
+            min_qty: number;
+            /**
+             * Cny
+             * @description Supplier price per unit in yuan, two decimals
+             */
+            cny: string;
+            /**
+             * Sell
+             * @description Quoted price per unit in the last build, two decimals; null if not in it
+             */
+            sell: string | null;
         };
         /** SkipBody */
         SkipBody: {
@@ -1425,6 +1767,298 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_quotes_api_quotes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteList"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_quote_api_quotes__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteDetail"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_quote_item_api_quotes__name__items__offer_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteItemPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteDetail"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    build_quote_api_quotes__name__build_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteBuild"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteDetail"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_quote_api_quotes__name__open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteOpen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOpened"];
                 };
             };
             /** @description Bad Request */

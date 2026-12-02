@@ -15,3 +15,7 @@ class NotFound(OutreachError):
 
 class Conflict(OutreachError):
     status_code = 409
+
+
+class Unavailable(OutreachError):
+    status_code = 503

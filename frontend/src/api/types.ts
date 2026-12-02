@@ -14,6 +14,14 @@ export type LeadPatch = Schemas["LeadPatch"];
 export type LogOut = Schemas["LogOut"];
 export type TodoItem = Schemas["TodoItem"];
 export type DocOut = Schemas["DocOut"];
+export type QuoteList = Schemas["QuoteList"];
+export type QuoteSummary = Schemas["QuoteSummary"];
+export type QuoteDetail = Schemas["QuoteDetail"];
+export type QuoteItem = Schemas["QuoteItem"];
+export type QuoteTier = Schemas["QuoteTier"];
+export type QuoteBuild = Schemas["QuoteBuild"];
+export type QuoteBuildInfo = Schemas["QuoteBuildInfo"];
+export type QuoteTarget = Schemas["QuoteOpen"]["target"];
 export type DocSave = Schemas["DocSave"];
 
 export type DocName = "campaign.md" | "playbook.md";

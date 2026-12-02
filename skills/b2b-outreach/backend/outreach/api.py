@@ -21,7 +21,7 @@ from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import __version__, docs, rules
+from . import __version__, docs, quotes, rules
 from .config import Settings, get_settings
 from .db import make_engine, make_sessionmaker, session_scope
 from .errors import NotFound, OutreachError
@@ -29,7 +29,8 @@ from .migrate import ensure_db
 from .models import Campaign, Draft, Lead
 from .schemas import (
     CampaignInfo, CampaignList, Counts, DocOut, DocSave, DraftChange, DraftOut, DueItem, Empty, ErrorOut,
-    LeadDetail, LeadOut, LeadPatch, Limits, LogOut, Meta, Overview, SkipBody, StatusOption, Summary, TodoItem,
+    LeadDetail, LeadOut, LeadPatch, Limits, LogOut, Meta, Overview, QuoteBuild, QuoteDetail, QuoteItemPatch,
+    QuoteList, QuoteOpen, QuoteOpened, SkipBody, StatusOption, Summary, TodoItem,
 )
 from .services import Clock, Outreach, open_campaign
 
@@ -235,8 +236,36 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None, eng
     def put_doc(campaign: str, doc: str, body: DocSave) -> DocOut:
         return rt.run(campaign, lambda svc: DocOut(**vars(docs.write_doc(svc.dir, doc, body.text, body.version))))
 
+    # 报价单: files under OUTREACH_HOME/quotes, not campaign data (see quotes.py).
+    q = APIRouter(prefix="/api/quotes")
+
+    @q.get("")
+    def list_quotes() -> QuoteList:
+        return quotes.list_runs(settings)
+
+    @q.get("/{name}")
+    def get_quote(name: str) -> QuoteDetail:
+        return quotes.detail(settings, name)
+
+    @q.patch("/{name}/items/{offer_id}")
+    def patch_quote_item(name: str, offer_id: str, body: QuoteItemPatch) -> QuoteDetail:
+        return quotes.set_excluded(settings, name, offer_id, body.excluded)
+
+    @q.post("/{name}/build")
+    def build_quote(name: str, body: QuoteBuild) -> QuoteDetail:
+        return quotes.rebuild(settings, name, body)
+
+    @q.post("/{name}/open")
+    def open_quote(name: str, body: QuoteOpen) -> QuoteOpened:
+        return QuoteOpened(path=str(quotes.open_target(settings, name, body.target)))
+
+    @q.get("/{name}/photos/{offer_id}", include_in_schema=False)
+    def quote_photo(name: str, offer_id: str) -> FileResponse:
+        return FileResponse(quotes.photo_path(settings, name, offer_id), media_type="image/jpeg")
+
     app.include_router(api)
     app.include_router(c)
+    app.include_router(q)
 
     # ---- frontend -----------------------------------------------------------------------------
 
