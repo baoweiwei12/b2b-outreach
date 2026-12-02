@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "workbench",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [".claude/skills/b2b-outreach/scripts/workbench.py", "--port", "8765"],
+      "port": 8765
+    }
+  ]
+}

@@ -2,11 +2,12 @@
 """Lead tracker for b2b-outreach campaigns. Python stdlib only.
 
 Each campaign folder holds leads.csv (one row per business),
-outreach_log.csv (one row per message sent or received) and
-searches.csv (one row per sourcing search already run).
+outreach_log.csv (one row per message sent or received),
+searches.csv (one row per sourcing search already run) and
+drafts.csv (one row per drafted message and its approval).
 
 Usage:
-  leads.py init   <campaign_dir>                        # scaffold campaign.md, playbook.md, csvs, drafts/ (never overwrites)
+  leads.py init   <campaign_dir>                        # scaffold campaign.md, playbook.md and the csvs (never overwrites)
   leads.py check  <campaign_dir>                        # list sections still marked 待补充 and what they block
   leads.py find   <campaign_dir> '<json: any of website/instagram/facebook/linkedin/youtube/email/phone/business+city>'
   leads.py add    <campaign_dir> '<json lead>'          # refuses duplicates, prints the new id
@@ -15,13 +16,25 @@ Usage:
   leads.py show   <campaign_dir> <id>
   leads.py list   <campaign_dir> [status ...]
   leads.py log    <campaign_dir> <id> <channel> <kind> <text>   # kind: first|followup1|followup2|reply
-  leads.py today  <campaign_dir>                        # messages sent today, per channel
-  leads.py due    <campaign_dir> [days]                 # contacted leads with no touch for N days (default 4)
+  leads.py today  <campaign_dir>                        # messages sent today, daily caps and what is left, per channel
+  leads.py due    <campaign_dir> [days]                 # contacted leads due a follow-up (default: 4 days after
+                                                        # the first touch, 7 after the second; days overrides both)
   leads.py searched <campaign_dir>                      # list searches already run (so runs don't repeat them)
   leads.py searched <campaign_dir> <platform> <query> <listings> <added> [notes]   # record one search
+  leads.py add-drafts <campaign_dir> <file.json>        # add a JSON array of drafts as pending:
+                                                        # {lead_id, channel, kind, recipient, subject, text, note}
+  leads.py edit-draft <campaign_dir> <draft_id> <file.json>   # {text, subject}; an approved draft goes back to pending
+  leads.py drafts <campaign_dir> [status ...]           # list drafts (pending|approved|skipped|sent)
+  leads.py ready  <campaign_dir>                        # drafts approved in the workbench today and unchanged since:
+                                                        # the only messages that may be sent
+  leads.py sent   <campaign_dir> <draft_id>             # after sending one: log its exact text, mark it sent
+
+Approving a draft happens only in the workbench (workbench.py), where the user clicks 批准.
+This script has no approve command on purpose.
 """
 import csv
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -62,13 +75,42 @@ SHARED_HOSTS = (
     "wixsite.com", "yelp.com", "google.com", "facebook.com", "instagram.com", "beacons.ai",
 )
 
+DRAFT_FIELDS = [
+    "id", "lead_id", "channel", "kind", "recipient", "subject", "text", "status",
+    "created", "approved_at", "approved_hash", "sent_at", "note",
+]
+DRAFT_STATUSES = ["pending", "approved", "skipped", "sent"]
+CHANNELS = ["instagram", "email", "facebook", "linkedin"]
+KINDS = ["first", "followup1", "followup2"]
+LINKEDIN_NOTE_MAX = 200
+PLACEHOLDER = re.compile(r"\{[^{}\n]+\}")
+# Lead statuses that must never get another message.
+CLOSED = ("not_interested", "do_not_contact")
+# Days to wait after the n-th touch before the next follow-up (campaign default: 4, then 7).
+FOLLOWUP_WAIT = {1: 4, 2: 7}
+# Words in the 每日上限 table of campaign.md, mapped to log channels.
+CAP_WORDS = (("instagram", "instagram"), ("邮件", "email"), ("email", "email"), ("gmail", "email"),
+             ("facebook", "facebook"), ("linkedin", "linkedin"), ("合计", "total"), ("total", "total"))
+
+
+class DraftError(Exception):
+    """A draft action the current state does not allow; the message is shown to the user."""
+
 
 def today():
     return datetime.date.today().isoformat()
 
 
+def now():
+    return datetime.datetime.now().isoformat(timespec="seconds")
+
+
 def paths(campaign):
     return os.path.join(campaign, "leads.csv"), os.path.join(campaign, "outreach_log.csv")
+
+
+def drafts_path(campaign):
+    return os.path.join(campaign, "drafts.csv")
 
 
 def read(path, fields):
@@ -153,7 +195,7 @@ def matches(rows, probe):
 
 def cmd_init(campaign):
     lp, gp = paths(campaign)
-    os.makedirs(os.path.join(campaign, "drafts"), exist_ok=True)
+    os.makedirs(campaign, exist_ok=True)
     name = os.path.basename(os.path.normpath(campaign))
     for doc in ("campaign.md", "playbook.md"):
         dst = os.path.join(campaign, doc)
@@ -166,13 +208,12 @@ def cmd_init(campaign):
             f.write(text)
         print(f"created {dst}")
     sp = os.path.join(campaign, "searches.csv")
-    for p, f in ((lp, FIELDS), (gp, LOG_FIELDS), (sp, SEARCH_FIELDS)):
+    for p, f in ((lp, FIELDS), (gp, LOG_FIELDS), (sp, SEARCH_FIELDS), (drafts_path(campaign), DRAFT_FIELDS)):
         if os.path.exists(p):
             print(f"kept    {p}")
         else:
             write(p, f, [])
             print(f"created {p}")
-    print(f"ready   {os.path.join(campaign, 'drafts')}/")
 
 
 def todo_sections(path):
@@ -190,32 +231,48 @@ def todo_sections(path):
     return hits
 
 
-def cmd_check(campaign):
-    missing = False
+def playbook_status(campaign):
+    path = os.path.join(campaign, "playbook.md")
+    if not os.path.exists(path):
+        return ""
+    with open(path, encoding="utf-8") as f:
+        return next((l.strip() for l in f if l.startswith("状态：")), "状态：(no status line)")
+
+
+def check_items(campaign):
+    """Sections still marked TODO and missing files: [{doc, section, blocks, lines}]."""
+    items = []
     for doc in ("campaign.md", "playbook.md"):
         path = os.path.join(campaign, doc)
         if not os.path.exists(path):
-            print(f"{doc}: missing - run: leads.py init {campaign}")
-            missing = True
+            items.append({"doc": doc, "section": "", "blocks": "everything", "lines": ["missing"]})
             continue
-        if doc == "playbook.md":
-            with open(path, encoding="utf-8") as f:
-                status = next((l.strip() for l in f if l.startswith("状态：")), "状态：(no status line)")
-            print(f"playbook.md {status}")
         seen = {}
         for h2, h3, line in todo_sections(path):
             key = h2 + (f" / {h3}" if h3 else "")
-            seen.setdefault(key, (BLOCKS.get(doc, {}).get(h2, "drafting"), []))[1].append(line)
-        for key, (blocks, lines) in seen.items():
-            missing = True
-            print(f"{doc} > {key}  [needed for: {blocks}]")
-            for l in lines[:3]:
-                print(f"    {l}")
-    for p in paths(campaign):
+            if key not in seen:
+                seen[key] = {"doc": doc, "section": key, "blocks": BLOCKS.get(doc, {}).get(h2, "drafting"),
+                             "lines": []}
+                items.append(seen[key])
+            seen[key]["lines"].append(line)
+    for p in (*paths(campaign), drafts_path(campaign)):
         if not os.path.exists(p):
-            print(f"{os.path.basename(p)}: missing - run: leads.py init {campaign}")
-            missing = True
-    if not missing:
+            items.append({"doc": os.path.basename(p), "section": "", "blocks": "everything", "lines": ["missing"]})
+    return items
+
+
+def cmd_check(campaign):
+    if os.path.exists(os.path.join(campaign, "playbook.md")):
+        print(f"playbook.md {playbook_status(campaign)}")
+    items = check_items(campaign)
+    for it in items:
+        if it["lines"] == ["missing"]:
+            print(f"{it['doc']}: missing - run: leads.py init {campaign}")
+            continue
+        print(f"{it['doc']} > {it['section']}  [needed for: {it['blocks']}]")
+        for l in it["lines"][:3]:
+            print(f"    {l}")
+    if not items:
         print("complete: nothing marked " + TODO)
 
 
@@ -342,20 +399,282 @@ def cmd_log(campaign, lead_id, channel, kind, text):
     print(f"logged {kind} to {lead_id} via {channel}")
 
 
-def cmd_today(campaign):
+def caps(campaign):
+    """Daily caps from the 每日上限 table in campaign.md: {channel or 'total': n}."""
+    path = os.path.join(campaign, "campaign.md")
+    out, in_section = {}, False
+    if not os.path.exists(path):
+        return out
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("## "):
+                in_section = "上限" in line
+            elif in_section and line.startswith("|"):
+                cells = [c.strip() for c in line.strip().strip("|").split("|")]
+                if len(cells) >= 2 and cells[1].isdigit():
+                    label = cells[0].lower()
+                    key = next((k for word, k in CAP_WORDS if word in label), None)
+                    if key and key not in out:
+                        out[key] = int(cells[1])
+    return out
+
+
+def today_summary(campaign):
     counts = {}
     for g in read(paths(campaign)[1], LOG_FIELDS):
         if g["at"].startswith(today()) and g["kind"] != "reply":
             counts[g["channel"]] = counts.get(g["channel"], 0) + 1
-    print(json.dumps({"date": today(), "sent": counts, "total": sum(counts.values())}))
+    total = sum(counts.values())
+    cap = caps(campaign)
+    left = {k: v - (total if k == "total" else counts.get(k, 0)) for k, v in cap.items()}
+    return {"date": today(), "sent": counts, "total": total, "caps": cap, "left": left}
+
+
+def cmd_today(campaign):
+    print(json.dumps(today_summary(campaign), ensure_ascii=False))
+
+
+def due_rows(campaign, days=None):
+    """[(lead, next_kind)] for contacted leads whose next follow-up is due."""
+    out = []
+    for r in read(paths(campaign)[0], FIELDS):
+        if r["status"] != "contacted" or not r["last_contact"]:
+            continue
+        touches = int(r["touches"] or 0)
+        wait = FOLLOWUP_WAIT.get(touches) if days is None else (days if touches < 3 else None)
+        if wait is None:
+            continue
+        if r["last_contact"] <= (datetime.date.today() - datetime.timedelta(days=wait)).isoformat():
+            out.append((r, "followup1" if touches <= 1 else "followup2"))
+    return out
 
 
 def cmd_due(campaign, days):
-    cutoff = (datetime.date.today() - datetime.timedelta(days=days)).isoformat()
-    for r in read(paths(campaign)[0], FIELDS):
-        if r["status"] == "contacted" and r["last_contact"] and r["last_contact"] <= cutoff \
-                and int(r["touches"] or 0) < 3:
-            print(f"{r['id']}\t{r['business']}\tlast {r['last_contact']}\ttouches {r['touches']}\tvia {r['channel']}")
+    for r, kind in due_rows(campaign, days):
+        print(f"{r['id']}\t{r['business']}\tlast {r['last_contact']}\ttouches {r['touches']}\t"
+              f"via {r['channel']}\tnext {kind}")
+
+
+# ---- drafts and approval -------------------------------------------------
+
+def read_drafts(campaign):
+    p = drafts_path(campaign)
+    return read(p, DRAFT_FIELDS) if os.path.exists(p) else []
+
+
+def draft_hash(d):
+    """Fingerprint of what the user approves: channel, recipient, subject and text."""
+    s = "\x1f".join((d["channel"], d["recipient"], d["subject"], d["text"]))
+    return hashlib.sha256(s.encode("utf-8")).hexdigest()[:16]
+
+
+def draft_blockers(d):
+    """Reasons this draft cannot be approved or sent (shown to the user in Chinese)."""
+    out = []
+    text, subject = d["text"], d["subject"]
+    if not text.strip():
+        out.append("正文是空的")
+    if not d["recipient"].strip():
+        out.append("没有收件人")
+    ph = sorted(set(PLACEHOLDER.findall(subject + "\n" + text)))
+    if ph:
+        out.append("还有占位符没替换：" + " ".join(ph))
+    if TODO in subject or TODO in text:
+        out.append("含有「待补充」")
+    if d["channel"] == "email" and not subject.strip():
+        out.append("邮件没有主题")
+    if d["channel"] == "linkedin" and len(text) > LINKEDIN_NOTE_MAX:
+        out.append(f"LinkedIn 附言 {len(text)} 字符，超过 {LINKEDIN_NOTE_MAX}")
+    return out
+
+
+def approval_state(d):
+    """'ok' when an approved draft may be sent now; otherwise why not (or the plain status)."""
+    if d["status"] != "approved":
+        return d["status"]
+    if not d["approved_at"].startswith(today()):
+        return "expired"
+    if d["approved_hash"] != draft_hash(d):
+        return "changed"
+    if draft_blockers(d):
+        return "blocked"
+    return "ok"
+
+
+def find_draft(drafts, draft_id):
+    d = next((x for x in drafts if x["id"] == draft_id), None)
+    if not d:
+        raise DraftError(f"没有这条草稿：{draft_id}")
+    return d
+
+
+def open_drafts(drafts, lead_id, exclude=None):
+    return [x for x in drafts if x["lead_id"] == lead_id and x["status"] in ("pending", "approved")
+            and x is not exclude]
+
+
+def edit_draft(d, text, subject):
+    """Change the text; an approved draft goes back to pending, because approval covers exact text."""
+    if d["status"] == "sent":
+        raise DraftError("已发送的消息不能再改")
+    text = text.replace("\r\n", "\n")
+    subject = " ".join(subject.split())
+    if (text, subject) != (d["text"], d["subject"]):
+        d["text"], d["subject"] = text, subject
+        unapprove_draft(d)
+
+
+def approve_draft(d, lead=None):
+    if d["status"] not in ("pending", "approved"):
+        raise DraftError(f"这条的状态是 {d['status']}，不能批准")
+    if lead and lead["status"] in CLOSED:
+        raise DraftError(f"这家店的状态是 {lead['status']}，不能再联系")
+    blockers = draft_blockers(d)
+    if blockers:
+        raise DraftError("；".join(blockers))
+    d.update(status="approved", approved_at=now(), approved_hash=draft_hash(d))
+
+
+def unapprove_draft(d):
+    if d["status"] == "approved":
+        d.update(status="pending", approved_at="", approved_hash="")
+
+
+def skip_draft(d, drafts, lead, reason=""):
+    if d["status"] not in ("pending", "approved"):
+        raise DraftError(f"这条的状态是 {d['status']}，不能跳过")
+    d.update(status="skipped", approved_at="", approved_hash="")
+    if reason.strip():
+        d["note"] = reason.strip()
+    if lead and lead["status"] in ("drafted", "approved") and not open_drafts(drafts, lead["id"]):
+        lead["status"] = "qualified"
+
+
+def restore_draft(d, drafts, lead):
+    if d["status"] != "skipped":
+        raise DraftError("只有跳过的草稿可以恢复")
+    if lead and lead["status"] in CLOSED:
+        raise DraftError(f"这家店的状态是 {lead['status']}，不能再联系")
+    if open_drafts(drafts, d["lead_id"]):
+        raise DraftError("这家店已经有一条待批准的草稿")
+    d["status"] = "pending"
+    if lead and lead["status"] in ("new", "qualified", "skipped"):
+        lead["status"] = "drafted"
+
+
+def cmd_add_drafts(campaign, path):
+    lp = paths(campaign)[0]
+    leads = read(lp, FIELDS)
+    drafts = read_drafts(campaign)
+    with open(path, encoding="utf-8") as f:
+        items = json.load(f)
+    if not isinstance(items, list):
+        sys.exit("expected a JSON array of draft objects")
+    allowed = {"lead_id", "channel", "kind", "recipient", "subject", "text", "note"}
+    added = 0
+    for it in items:
+        lead = next((r for r in leads if r["id"] == it.get("lead_id")), None)
+        kind = it.get("kind") or "first"
+        err = None
+        if set(it) - allowed:
+            err = f"unknown fields: {sorted(set(it) - allowed)}"
+        elif not lead:
+            err = "no such lead"
+        elif it.get("channel") not in CHANNELS:
+            err = f"channel must be one of {CHANNELS}"
+        elif kind not in KINDS:
+            err = f"kind must be one of {KINDS}"
+        elif lead["status"] in CLOSED:
+            err = f"lead is {lead['status']}"
+        elif open_drafts(drafts, lead["id"]):
+            err = f"already has an open draft {open_drafts(drafts, lead['id'])[0]['id']}"
+        if err:
+            print(f"-\t{it.get('lead_id', '?')}\t{err}")
+            continue
+        n = max([int(x["id"][1:]) for x in drafts if x["id"][1:].isdigit()] or [0]) + 1
+        d = {k: "" for k in DRAFT_FIELDS}
+        d.update(id=f"D{n:04d}", lead_id=lead["id"], channel=it["channel"], kind=kind,
+                 recipient=str(it.get("recipient") or "").strip(), subject=" ".join(str(it.get("subject") or "").split()),
+                 text=str(it.get("text") or "").replace("\r\n", "\n").strip(), status="pending",
+                 created=now(), note=str(it.get("note") or ""))
+        drafts.append(d)
+        if lead["status"] in ("new", "qualified"):
+            lead["status"] = "drafted"
+        added += 1
+        warn = draft_blockers(d)
+        print(f"{d['id']}\t{lead['id']}\t{d['channel']}\t{lead['business']}"
+              + (f"\tcannot be approved yet: {'; '.join(warn)}" if warn else ""))
+    write(drafts_path(campaign), DRAFT_FIELDS, drafts)
+    write(lp, FIELDS, leads)
+    print(f"added {added} of {len(items)} as pending; the user approves them in the workbench")
+
+
+def cmd_edit_draft(campaign, draft_id, path):
+    """Rewrite a draft's text/subject at the user's request; an approved draft drops back to pending."""
+    drafts = read_drafts(campaign)
+    with open(path, encoding="utf-8") as f:
+        change = json.load(f)
+    if not isinstance(change, dict) or set(change) - {"text", "subject"}:
+        sys.exit('expected a JSON object with "text" and/or "subject"')
+    try:
+        d = find_draft(drafts, draft_id)
+        was = d["status"]
+        edit_draft(d, str(change.get("text", d["text"])), str(change.get("subject", d["subject"])))
+    except DraftError as e:
+        sys.exit(str(e))
+    write(drafts_path(campaign), DRAFT_FIELDS, drafts)
+    warn = draft_blockers(d)
+    print(f"{draft_id} updated ({was} -> {d['status']})" + (f"; cannot be approved yet: {'; '.join(warn)}" if warn else ""))
+
+
+def cmd_drafts(campaign, statuses):
+    leads = {r["id"]: r for r in read(paths(campaign)[0], FIELDS)}
+    for d in read_drafts(campaign):
+        if statuses and d["status"] not in statuses:
+            continue
+        state = approval_state(d)
+        biz = leads.get(d["lead_id"], {}).get("business", "?")
+        first = " ".join(d["text"].split())[:60]
+        print(f"{d['id']}\t{state}\t{d['lead_id']}\t{biz}\t{d['channel']}\t{d['kind']}\t{d['recipient']}\t{first}")
+
+
+def ready_drafts(campaign):
+    leads = {r["id"]: r for r in read(paths(campaign)[0], FIELDS)}
+    ready, not_ready = [], []
+    for d in read_drafts(campaign):
+        if d["status"] != "approved":
+            continue
+        state = approval_state(d)
+        lead = leads.get(d["lead_id"], {})
+        if state == "ok" and lead.get("status") in CLOSED:
+            state = f"lead is {lead['status']}"
+        if state != "ok":
+            not_ready.append({"id": d["id"], "lead_id": d["lead_id"], "reason": state})
+            continue
+        ready.append({"id": d["id"], "lead_id": d["lead_id"], "business": lead.get("business", ""),
+                      "channel": d["channel"], "kind": d["kind"], "recipient": d["recipient"],
+                      "subject": d["subject"], "text": d["text"], "approved_at": d["approved_at"]})
+    return {"ready": ready, "not_ready": not_ready}
+
+
+def cmd_ready(campaign):
+    print(json.dumps(ready_drafts(campaign), ensure_ascii=False, indent=1))
+
+
+def cmd_sent(campaign, draft_id):
+    drafts = read_drafts(campaign)
+    try:
+        d = find_draft(drafts, draft_id)
+    except DraftError as e:
+        sys.exit(str(e))
+    hit = next((x for x in ready_drafts(campaign)["ready"] if x["id"] == draft_id), None)
+    if not hit:
+        sys.exit(f"{draft_id} is not ready to send ({approval_state(d)}); nothing logged")
+    text = f"Subject: {d['subject']}\n\n{d['text']}" if d["channel"] == "email" else d["text"]
+    cmd_log(campaign, d["lead_id"], d["channel"], d["kind"], text)
+    d.update(status="sent", sent_at=now())
+    write(drafts_path(campaign), DRAFT_FIELDS, drafts)
+    print(f"{draft_id} marked sent")
 
 
 def cmd_searched(campaign, rest):
@@ -401,7 +720,17 @@ def main(a):
     elif cmd == "today":
         cmd_today(campaign)
     elif cmd == "due":
-        cmd_due(campaign, int(rest[0]) if rest else 4)
+        cmd_due(campaign, int(rest[0]) if rest else None)
+    elif cmd == "add-drafts" and len(rest) == 1:
+        cmd_add_drafts(campaign, rest[0])
+    elif cmd == "edit-draft" and len(rest) == 2:
+        cmd_edit_draft(campaign, *rest)
+    elif cmd == "drafts":
+        cmd_drafts(campaign, rest)
+    elif cmd == "ready" and not rest:
+        cmd_ready(campaign)
+    elif cmd == "sent" and len(rest) == 1:
+        cmd_sent(campaign, rest[0])
     else:
         sys.exit(__doc__)
 
