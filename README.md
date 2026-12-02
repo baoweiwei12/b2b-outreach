@@ -1,10 +1,40 @@
 # b2b-outreach
 
-用 Claude 控制你自己的 Chrome，每天少量地找 B2B 客户、写个性化私信或邮件。每一条你在工作台上批准后才发，并把每次联系记录下来。
+用 Claude 控制你自己的 Chrome，每天少量地找 B2B 客户、写个性化私信或邮件。每一条都要你在工作台上批准后才发，每次联系都会记录下来，同一家店不会被联系两次。
 
-## 用法
+## 第一次使用
 
-在这个文件夹里打开 Claude Code，然后说：
+在这个文件夹里打开 Claude Code，说：
+
+```
+/b2b-outreach 初始化
+```
+
+Claude 会检查并安装需要的东西，建好数据库、构建工作台页面，然后帮你选好或新建一个产品线，再请你在 Chrome 里登录要用的账号。密码由你自己输入。
+
+想自己动手也可以。先装好 [uv](https://docs.astral.sh/uv/)、Node.js 20 以上和 pnpm：
+
+```bash
+brew install uv node
+```
+
+```bash
+corepack enable pnpm
+```
+
+然后在项目根目录运行：
+
+```bash
+bin/outreach setup
+```
+
+```bash
+bin/outreach doctor
+```
+
+`doctor` 每一行都是 `ok` 就装好了。以后每次 `git pull` 之后再跑一次 `bin/outreach setup`，它会升级数据库、重新构建页面。
+
+## 每天用
 
 ```
 /b2b-outreach 跑今天的 beauty-equipment
@@ -14,10 +44,10 @@ Claude 找好客户、写好消息后，会把它们放到工作台上等你批�
 
 ## 工作台
 
-一个只在你电脑上运行的网页，数据就是 `campaigns/` 里的文件，不会传到别处。打开方式：
+一个只在你电脑上运行的网页，数据存在你电脑的 `data/outreach.db` 里，不会传到别处。打开方式：
 
 ```bash
-python3 .claude/skills/b2b-outreach/scripts/workbench.py --open
+bin/outreach serve --open
 ```
 
 然后在浏览器里打开 http://localhost:8765/ 。关掉终端窗口，工作台也就停了。
@@ -37,27 +67,33 @@ python3 .claude/skills/b2b-outreach/scripts/workbench.py --open
 
 Claude 会建好文件夹，问你地区、主推产品、话术、发送渠道，再一次性问齐卖点和发件人信息，然后填进 `campaign.md` 和 `playbook.md`。
 
-想自己动手也可以：
+同事卖的是同一批产品时，用已有的产品线复制一份（产品、地区、话术都带过去，发件人清空），再商量好每人负责哪些地区，避免联系到同一家店：
 
 ```bash
-python3 .claude/skills/b2b-outreach/scripts/leads.py init campaigns/salon-chairs
+bin/outreach init beauty-equipment-sam --from beauty-equipment
 ```
 
-填完以后，用下面这条看还有哪些「待补充」，以及它们会卡住哪一步（工作台的「设置」页也能看到）：
+## 数据和备份
+
+- `campaigns/<名字>/campaign.md`、`playbook.md`：产品线的设置和话术，放在 git 里，团队共用
+- `data/outreach.db`：你自己的客户、草稿、批准记录和发送记录，只在你的电脑上，不进 git
+
+每个人的数据库是分开的，所以两个人跑同一个产品线时，系统查不出对方已经联系过的店，要靠分地区避开。
+
+备份成 CSV（可以用表格软件打开）：
 
 ```bash
-python3 .claude/skills/b2b-outreach/scripts/leads.py check campaigns/salon-chairs
+bin/outreach export beauty-equipment
 ```
+
+文件会写到 `data/exports/beauty-equipment/`。
 
 ## 结构
 
-- `.claude/skills/b2b-outreach/`：skill 本体，包括流程说明、各平台操作笔记、模板（`templates/`）和脚本（`scripts/`）
-  - `scripts/leads.py`：客户、草稿和发送记录的命令行工具
-  - `scripts/workbench.py` + `workbench.html`：本地工作台
+- `bin/outreach`：命令行入口，`bin/outreach --help` 看全部命令
+- `app/backend/`：后端，Python（FastAPI + SQLAlchemy + SQLite，Alembic 管理数据库版本），带测试
+- `app/frontend/`：工作台页面，React + TypeScript（Vite 构建）
+- `.claude/skills/b2b-outreach/`：skill 本体，包括流程说明（`SKILL.md`）和各平台的操作笔记（`references/`）
 - `campaigns/<名字>/`：一个产品线一个文件夹
-  - `campaign.md`：卖什么、卖点和价格、去哪找、搜索词、找谁、用哪些渠道、每天发几条、发件人
-  - `playbook.md`：你的话术
-  - `leads.csv`：所有客户和状态
-  - `drafts.csv`：每一条写好的消息、批准状态和批准时的原文指纹
-  - `outreach_log.csv`：每一条发出的消息和收到的回复
-  - `searches.csv`：已经搜过的关键词和地区，下次接着往下搜
+
+改代码的说明在 `SKILL.md` 最后一节「Changing the tool itself」。

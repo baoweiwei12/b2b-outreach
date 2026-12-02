@@ -2,3 +2,15 @@ __pycache__/
 *.pyc
 *.tmp
 .DS_Store
+
+# Personal data: every user keeps their own database (bin/outreach export makes CSV backups)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Build output and dependencies
+.venv/
+node_modules/
+app/frontend/dist/
+.pytest_cache/

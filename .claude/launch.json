@@ -3,9 +3,15 @@
   "configurations": [
     {
       "name": "workbench",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": [".claude/skills/b2b-outreach/scripts/workbench.py", "--port", "8765"],
+      "runtimeExecutable": "bin/outreach",
+      "runtimeArgs": ["serve", "--port", "8765"],
       "port": 8765
+    },
+    {
+      "name": "frontend-dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "app/frontend", "dev"],
+      "port": 5173
     }
   ]
 }

@@ -1,0 +1,480 @@
+"""outreach: the command line the agent (and you) use. Run `bin/outreach --help` from the repository.
+
+Every command that takes <campaign> accepts the folder name (beauty-equipment) or its path
+(campaigns/beauty-equipment). Approving drafts is not here on purpose: only the user can approve,
+by clicking 批准 in the workbench.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import socket
+import subprocess
+import sys
+import urllib.request
+import webbrowser
+from collections.abc import Callable
+from pathlib import Path
+
+from . import __version__, docs, portability, rules
+from .config import DEFAULT_PORT, Settings, get_settings
+from .db import make_engine, make_sessionmaker, session_scope
+from .errors import OutreachError
+from .migrate import current_revision, ensure_db, head_revision
+from .services import Outreach, lead_dict, open_campaign
+
+
+def out(line: str = "") -> None:
+    print(line, flush=True)
+
+
+def campaign_name(arg: str) -> str:
+    return docs.check_name(Path(arg.rstrip("/")).name)
+
+
+def load_json(arg: str):
+    """A JSON value from a file path, or '-' for stdin."""
+    text = sys.stdin.read() if arg == "-" else Path(arg).read_text(encoding="utf-8")
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as e:
+        raise OutreachError(f"{arg} is not valid JSON: {e}") from e
+
+
+class App:
+    def __init__(self, settings: Settings):
+        self.settings = settings
+        self._engine = None
+
+    @property
+    def engine(self):
+        if self._engine is None:
+            self._engine = make_engine(self.settings.db_url)
+            ensure_db(self._engine)
+        return self._engine
+
+    def run(self, campaign: str, fn: Callable[[Outreach], object], create: bool = False):
+        with session_scope(make_sessionmaker(self.engine)) as s:
+            svc = Outreach(s, open_campaign(s, self.settings, campaign_name(campaign), create=create), self.settings)
+            return fn(svc)
+
+
+# ---- campaign commands -----------------------------------------------------------------------
+
+def cmd_init(app: App, a) -> None:
+    name = campaign_name(a.campaign)
+    cdir = docs.campaign_dir(app.settings.campaigns_dir, name)
+    source = None
+    if a.copy_from:
+        source = docs.campaign_dir(app.settings.campaigns_dir, campaign_name(a.copy_from))
+        if not (source / "campaign.md").is_file():
+            raise OutreachError(f"no campaign {source.name!r} to copy from")
+    for what, p in docs.scaffold(cdir, name, source):
+        out(f"{what} {p}")
+    app.run(name, lambda svc: None, create=True)
+    out(f"campaign {name} ready; fill in the 待补充 sections, then: bin/outreach check {name}")
+
+
+def cmd_check(app: App, a) -> None:
+    cdir = docs.campaign_dir(app.settings.campaigns_dir, campaign_name(a.campaign))
+    if (cdir / "playbook.md").exists():
+        out(f"playbook.md {docs.playbook_status(cdir)}")
+    items = docs.check_items(cdir)
+    for it in items:
+        if it["lines"] == ["missing"]:
+            out(f"{it['doc']}: missing - run: bin/outreach init {cdir.name}")
+            continue
+        out(f"{it['doc']} > {it['section']}  [needed for: {it['blocks']}]")
+        for line in it["lines"][:3]:
+            out(f"    {line}")
+    if not items:
+        out("complete: nothing marked " + rules.TODO)
+
+
+def cmd_find(app: App, a) -> None:
+    def go(svc: Outreach):
+        hits = svc.find(json.loads(a.probe))
+        if not hits:
+            out("none")
+        for r in hits:
+            out(f"{r.code}\t{r.status}\t{r.business}\t{r.city}")
+    app.run(a.campaign, go)
+
+
+def cmd_add(app: App, a) -> None:
+    out(app.run(a.campaign, lambda svc: svc.add_lead(json.loads(a.lead)).code))
+
+
+def cmd_import(app: App, a) -> None:
+    items = load_json(a.file)
+
+    def go(svc: Outreach):
+        res = svc.import_leads(items, dry_run=a.dry_run)
+        for r in res:
+            out(f"{r.code or '-'}\t{r.status}\t{r.business}\t{r.error or 'added'}")
+        added = sum(1 for r in res if r.code)
+        out(f"dry run: {added} of {len(res)} are new, nothing written" if a.dry_run else f"added {added} of {len(res)}")
+    app.run(a.campaign, go)
+
+
+def cmd_update(app: App, a) -> None:
+    changes = {}
+    for pair in a.pairs:
+        k, sep, v = pair.partition("=")
+        if not sep:
+            raise OutreachError(f"expected key=value, got {pair!r}")
+        changes[k] = v
+    app.run(a.campaign, lambda svc: svc.update_lead(a.lead, changes))
+    out(f"{a.lead} updated")
+
+
+def cmd_show(app: App, a) -> None:
+    def go(svc: Outreach):
+        lead = svc.lead(a.lead)
+        for k, v in lead_dict(lead).items():
+            if v and v != "0":
+                out(f"{k}: {v}")
+        for d in lead.drafts:
+            out(f"--- draft {d.code} {svc.state_of(d)} {d.channel} {d.kind}")
+        for e in svc.log_entries(lead):
+            out(f"--- {e.at.isoformat()} {e.channel} {e.kind}\n{e.text}")
+    app.run(a.campaign, go)
+
+
+def cmd_list(app: App, a) -> None:
+    def go(svc: Outreach):
+        for r in svc.leads(a.statuses or None):
+            reach = ",".join(f for f in ("email", "instagram", "facebook", "linkedin") if getattr(r, f))
+            out(f"{r.code}\t{r.status}\t{r.business}\t{r.city}\t{r.product_fit}\t{reach}")
+    app.run(a.campaign, go)
+
+
+def cmd_log(app: App, a) -> None:
+    app.run(a.campaign, lambda svc: svc.log(a.lead, a.channel, a.kind, a.text))
+    out(f"logged {a.kind} to {a.lead} via {a.channel}")
+
+
+def cmd_today(app: App, a) -> None:
+    out(json.dumps(app.run(a.campaign, lambda svc: svc.today_summary()), ensure_ascii=False))
+
+
+def cmd_due(app: App, a) -> None:
+    def go(svc: Outreach):
+        for r, kind in svc.due(a.days):
+            last = r.last_contact.isoformat() if r.last_contact else ""
+            out(f"{r.code}\t{r.business}\tlast {last}\ttouches {r.touches}\tvia {r.channel}\tnext {kind}")
+    app.run(a.campaign, go)
+
+
+def cmd_searched(app: App, a) -> None:
+    rest = a.rest
+
+    def go(svc: Outreach):
+        if not rest:
+            rows = svc.searches()
+            if not rows:
+                out("no searches recorded")
+            for r in rows:
+                out(f"{r.date.isoformat()}\t{r.platform}\t{r.query}\tlistings {r.listings}\tadded {r.added}\t{r.notes}")
+            return
+        if len(rest) < 4:
+            raise OutreachError("usage: outreach searched <campaign> <platform> <query> <listings> <added> [notes]")
+        svc.add_search(rest[0], rest[1], rest[2], rest[3], " ".join(rest[4:]))
+        out(f"recorded search: {rest[0]} {rest[1]!r}")
+    app.run(a.campaign, go)
+
+
+# ---- drafts ----------------------------------------------------------------------------------
+
+def cmd_add_drafts(app: App, a) -> None:
+    items = load_json(a.file)
+
+    def go(svc: Outreach):
+        res = svc.add_drafts(items)
+        for r in res:
+            if r.error:
+                out(f"-\t{r.business}\t{r.error}")
+                continue
+            d = svc.draft(r.code)
+            warn = f"\tcannot be approved yet: {'; '.join(r.warnings)}" if r.warnings else ""
+            out(f"{d.code}\t{d.lead.code}\t{d.channel}\t{d.lead.business}{warn}")
+        added = sum(1 for r in res if r.code)
+        out(f"added {added} of {len(res)} as pending; the user approves them in the workbench")
+    app.run(a.campaign, go)
+
+
+def cmd_edit_draft(app: App, a) -> None:
+    change = load_json(a.file)
+    if not isinstance(change, dict) or not change or set(change) - {"text", "subject"}:
+        raise OutreachError('expected a JSON object with "text" and/or "subject"')
+
+    def go(svc: Outreach):
+        was = svc.draft(a.draft).status
+        d = svc.edit_draft(a.draft, change.get("text"), change.get("subject"))
+        warn = svc.blockers_of(d)
+        out(f"{d.code} updated ({was} -> {d.status})" + (f"; cannot be approved yet: {'; '.join(warn)}" if warn else ""))
+    app.run(a.campaign, go)
+
+
+def cmd_drafts(app: App, a) -> None:
+    def go(svc: Outreach):
+        for d in svc.drafts(a.statuses or None):
+            first = " ".join(d.text.split())[:60]
+            out(f"{d.code}\t{svc.state_of(d)}\t{d.lead.code}\t{d.lead.business}\t{d.channel}\t{d.kind}\t"
+                f"{d.recipient}\t{first}")
+    app.run(a.campaign, go)
+
+
+def cmd_ready(app: App, a) -> None:
+    out(json.dumps(app.run(a.campaign, lambda svc: svc.ready()), ensure_ascii=False, indent=1))
+
+
+def cmd_sent(app: App, a) -> None:
+    app.run(a.campaign, lambda svc: svc.mark_sent(a.draft))
+    out(f"{a.draft} marked sent")
+
+
+# ---- data ------------------------------------------------------------------------------------
+
+def cmd_campaigns(app: App, a) -> None:
+    names = docs.list_campaigns(app.settings.campaigns_dir)
+    if not names:
+        out(f"no campaigns in {app.settings.campaigns_dir}; create one with: bin/outreach init <name>")
+    for n in names:
+        counts = app.run(n, lambda svc: (len(svc.leads()), len(svc.drafts(["pending"]))))
+        out(f"{n}\tleads {counts[0]}\tpending {counts[1]}")
+
+
+def cmd_migrate_csv(app: App, a) -> None:
+    name = campaign_name(a.campaign)
+    cdir = docs.campaign_dir(app.settings.campaigns_dir, name)
+    if not portability.has_legacy_csv(cdir):
+        raise OutreachError(f"no leads.csv in {cdir}")
+    n = app.run(name, lambda svc: portability.import_csv(svc, cdir), create=True)
+    out(f"imported {n['leads']} leads, {n['drafts']} drafts, {n['log']} log entries, {n['searches']} searches")
+    out("check them in the workbench, then the CSV files can be removed (or kept as a backup).")
+
+
+def cmd_export(app: App, a) -> None:
+    name = campaign_name(a.campaign)
+    dest = Path(a.out) if a.out else app.settings.data_dir / "exports" / name
+    for p in app.run(name, lambda svc: portability.export_csv(svc, dest)):
+        out(f"wrote {p}")
+
+
+def cmd_db_upgrade(app: App, a) -> None:
+    engine = make_engine(app.settings.db_url)
+    applied = ensure_db(engine)
+    out(f"database {'upgraded' if applied else 'already up to date'} at {current_revision(engine)}: "
+        f"{app.settings.db_url}")
+
+
+def cmd_openapi(app: App, a) -> None:
+    from .api import create_app
+
+    spec = create_app(app.settings, engine=make_engine("sqlite://"), migrate=False).openapi()
+    text = json.dumps(spec, ensure_ascii=False, indent=2) + "\n"
+    if a.out:
+        Path(a.out).write_text(text, encoding="utf-8")
+        out(f"wrote {a.out}")
+    else:
+        sys.stdout.write(text)
+
+
+# ---- workbench and setup ---------------------------------------------------------------------
+
+def port_in_use(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def workbench_running(port: int) -> bool:
+    try:
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/health", headers={"Host": f"localhost:{port}"})
+        with urllib.request.urlopen(req, timeout=1) as r:
+            return json.load(r).get("status") == "ok"
+    except Exception:
+        return False
+
+
+def cmd_serve(app: App, a) -> None:
+    import uvicorn
+
+    from .api import create_app
+
+    url = f"http://localhost:{a.port}/"
+    if port_in_use(a.port):
+        if workbench_running(a.port):
+            out(f"the workbench is already running: {url}")
+            if a.open:
+                webbrowser.open(url)
+            return
+        raise OutreachError(f"port {a.port} is taken by another program; try: bin/outreach serve --port {a.port + 1}")
+    app.engine  # migrate before the first request
+    if not (app.settings.frontend_dist / "index.html").is_file():
+        out("warning: the page is not built yet, run: bin/outreach setup")
+    out(f"workbench: {url}  (campaigns: {app.settings.campaigns_dir}; Ctrl+C to stop)")
+    if a.open:
+        webbrowser.open(url)
+    uvicorn.run(create_app(app.settings, engine=app.engine), host="127.0.0.1", port=a.port, log_level="warning")
+
+
+def frontend_stale(settings: Settings) -> bool:
+    src = settings.frontend_dist.parent
+    index = settings.frontend_dist / "index.html"
+    if not index.is_file():
+        return True
+    built = index.stat().st_mtime
+    watched = [src / "index.html", src / "package.json", src / "pnpm-lock.yaml", src / "vite.config.ts"]
+    watched += [p for p in (src / "src").rglob("*") if p.is_file()]
+    return any(p.exists() and p.stat().st_mtime > built for p in watched)
+
+
+def build_frontend(settings: Settings) -> None:
+    src = settings.frontend_dist.parent
+    pnpm = shutil.which("pnpm")
+    if not shutil.which("node"):
+        raise OutreachError("Node.js is not installed (needed once, to build the page): brew install node")
+    if not pnpm:
+        raise OutreachError("pnpm is not installed: corepack enable pnpm  (or: npm install -g pnpm)")
+    for cmd in ([pnpm, "install", "--frozen-lockfile"], [pnpm, "run", "build"]):
+        out("$ " + " ".join(Path(cmd[0]).name if i == 0 else c for i, c in enumerate(cmd)))
+        subprocess.run(cmd, cwd=src, check=True)
+
+
+def cmd_setup(app: App, a) -> None:
+    s = app.settings
+    out(f"outreach {__version__}  (home: {s.home})")
+    s.data_dir.mkdir(parents=True, exist_ok=True)
+    applied = ensure_db(app.engine)
+    out(f"[1/3] database {'created/upgraded' if applied else 'up to date'}: {s.db_path or s.db_url}")
+    if a.skip_frontend:
+        out("[2/3] page build skipped")
+    elif frontend_stale(s):
+        out("[2/3] building the workbench page ...")
+        build_frontend(s)
+    else:
+        out("[2/3] workbench page already built")
+    names = docs.list_campaigns(s.campaigns_dir)
+    out(f"[3/3] campaigns in {s.campaigns_dir}: {', '.join(names) or 'none yet'}")
+    for n in names:
+        cdir = docs.campaign_dir(s.campaigns_dir, n)
+        leads = app.run(n, lambda svc: len(svc.leads()))
+        if portability.has_legacy_csv(cdir) and not leads:
+            out(f"      {n}: old CSV files found; bring them in with: bin/outreach migrate-csv {n}")
+        todo = len(docs.check_items(cdir))
+        out(f"      {n}: {leads} leads, {todo} section(s) still marked {rules.TODO}")
+    out("")
+    out("next: bin/outreach serve --open   (then open http://localhost:%d/)" % DEFAULT_PORT)
+    if not names:
+        out("      bin/outreach init <name>      (a new campaign, e.g. salon-chairs)")
+
+
+def cmd_doctor(app: App, a) -> None:
+    s = app.settings
+    problems = 0
+
+    def line(ok: bool, text: str, fix: str = "") -> None:
+        nonlocal problems
+        problems += not ok
+        out(f"{'ok  ' if ok else 'FAIL'}  {text}" + (f"\n      fix: {fix}" if fix and not ok else ""))
+
+    line(sys.version_info >= (3, 11), f"python {sys.version.split()[0]}", "install uv; it brings its own Python")
+    engine = make_engine(s.db_url)
+    cur, head = current_revision(engine), head_revision(engine)
+    line(cur == head, f"database {s.db_path or s.db_url} at {cur or 'empty'} (latest {head})", "bin/outreach setup")
+    line(not frontend_stale(s), f"workbench page built in {s.frontend_dist}", "bin/outreach setup")
+    line(bool(shutil.which("node")) and bool(shutil.which("pnpm")), "node and pnpm (only needed to build the page)",
+         "brew install node && corepack enable pnpm")
+    names = docs.list_campaigns(s.campaigns_dir)
+    line(bool(names), f"campaigns: {', '.join(names) or 'none'}", "bin/outreach init <name>")
+    running = workbench_running(DEFAULT_PORT)
+    out(f"info  workbench {'running at http://localhost:%d/' % DEFAULT_PORT if running else 'not running'}")
+    if problems:
+        raise SystemExit(1)
+
+
+# ---- argument parsing ------------------------------------------------------------------------
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="outreach", description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--version", action="version", version=f"outreach {__version__}")
+    sub = p.add_subparsers(dest="cmd", required=True, metavar="<command>")
+
+    def cmd(name: str, fn, help: str, campaign: bool = True):
+        sp = sub.add_parser(name, help=help, description=help)
+        if campaign:
+            sp.add_argument("campaign", help="campaign name or folder, e.g. beauty-equipment")
+        sp.set_defaults(fn=fn)
+        return sp
+
+    cmd("setup", cmd_setup, "first-time setup: database, workbench page; safe to re-run", campaign=False) \
+        .add_argument("--skip-frontend", action="store_true")
+    cmd("doctor", cmd_doctor, "check that everything is in place", campaign=False)
+    sp = cmd("serve", cmd_serve, "run the workbench at http://localhost:8765/", campaign=False)
+    sp.add_argument("--port", type=int, default=DEFAULT_PORT)
+    sp.add_argument("--open", action="store_true", help="open it in the default browser")
+    cmd("campaigns", cmd_campaigns, "list campaigns", campaign=False)
+
+    cmd("init", cmd_init, "create a campaign folder with campaign.md and playbook.md (never overwrites)") \
+        .add_argument("--from", dest="copy_from", metavar="CAMPAIGN",
+                      help="copy the docs of an existing campaign (products, regions, playbook) instead of the "
+                           "blank templates; the sender block is reset for the new person")
+    cmd("check", cmd_check, "sections still marked 待补充 and which step they block")
+    cmd("find", cmd_find, "find leads matching any identity key").add_argument(
+        "probe", help="JSON with any of website/instagram/facebook/linkedin/youtube/email/phone/business+city")
+    cmd("add", cmd_add, "add one lead (refuses duplicates), prints its id").add_argument("lead", help="JSON lead")
+    sp = cmd("import", cmd_import, "add a JSON array of leads; prints the id or why not, per row")
+    sp.add_argument("file", help="JSON file, or - for stdin")
+    sp.add_argument("--dry-run", action="store_true")
+    sp = cmd("update", cmd_update, "change fields of a lead")
+    sp.add_argument("lead")
+    sp.add_argument("pairs", nargs="+", metavar="key=value")
+    cmd("show", cmd_show, "one lead with its drafts and every message").add_argument("lead")
+    cmd("list", cmd_list, "leads, optionally only some statuses").add_argument("statuses", nargs="*")
+    sp = cmd("log", cmd_log, "record a message sent outside a draft, or a reply received")
+    sp.add_argument("lead")
+    sp.add_argument("channel", choices=rules.CHANNELS)
+    sp.add_argument("kind", choices=rules.LOG_KINDS)
+    sp.add_argument("text")
+    cmd("today", cmd_today, "messages sent today, daily caps and what is left (JSON)")
+    cmd("due", cmd_due, "contacted leads due a follow-up (4 days after the first touch, 7 after the second)") \
+        .add_argument("days", nargs="?", type=int)
+    cmd("searched", cmd_searched, "list searches already run; with arguments, record one: "
+        "<platform> <query> <listings> <added> [notes]").add_argument("rest", nargs="*")
+
+    cmd("add-drafts", cmd_add_drafts, "add a JSON array of drafts as pending "
+        "({lead_id, channel, kind, recipient, subject, text, note})").add_argument("file", help="JSON file, or -")
+    sp = cmd("edit-draft", cmd_edit_draft, "rewrite a draft ({text, subject}); an approved one goes back to pending")
+    sp.add_argument("draft")
+    sp.add_argument("file", help="JSON file, or -")
+    cmd("drafts", cmd_drafts, "list drafts (pending|approved|skipped|sent)").add_argument("statuses", nargs="*")
+    cmd("ready", cmd_ready, "drafts approved in the workbench today and unchanged since: the only ones to send")
+    cmd("sent", cmd_sent, "after sending one: log its exact text and mark it sent").add_argument("draft")
+
+    cmd("migrate-csv", cmd_migrate_csv, "bring a campaign kept in the old CSV files into the database")
+    cmd("export", cmd_export, "write the campaign as CSV files (a backup)").add_argument("--out")
+    cmd("db-upgrade", cmd_db_upgrade, "apply database migrations", campaign=False)
+    cmd("openapi", cmd_openapi, "print the API schema (for the frontend types)", campaign=False) \
+        .add_argument("--out")
+    return p
+
+
+def main(argv: list[str] | None = None) -> None:
+    a = build_parser().parse_args(argv)
+    try:
+        a.fn(App(get_settings()), a)
+    except OutreachError as e:
+        sys.exit(str(e))
+    except json.JSONDecodeError as e:
+        sys.exit(f"not valid JSON: {e}")
+    except subprocess.CalledProcessError as e:
+        sys.exit(f"command failed ({e.returncode}): {' '.join(map(str, e.cmd))}")
+    except KeyboardInterrupt:
+        sys.exit(130)
+
+
+if __name__ == "__main__":
+    main()
