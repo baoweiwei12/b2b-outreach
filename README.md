@@ -1,26 +1,88 @@
+<div align="center">
+
 # b2b-outreach
 
-给 AI 编程助手装的两个 skill，都在你自己已经登录的 Chrome 里干活：
+**给 AI 编程助手用的 B2B 客户开发与 1688 找货 skill**
 
-- **b2b-outreach**：每天少量地找 B2B 客户、写个性化私信或邮件。每一条都要你在工作台上批准后才发，每次联系都会记录下来，同一家店不会被联系两次。
-- **1688-sourcing**：在 1688 上按品类和价格区间找货（比如「20–30 元的女士手提包」），挑出 20–30 款，整理成两份 Excel：内部采购价明细，和可以直接发给客户的美元报价单。
+在你自己已登录的 Chrome 里找客户、写个性化开发信，每一条都由你在本地工作台批准后才发出；<br>
+也能在 1688 按品类和价格找货，直接生成内部采购表和英文客户报价单。
 
-Claude Code、Codex 都能装，其他支持 [Agent Skills](https://agentskills.io) 的助手（Cursor、Gemini CLI 等）也能用 `npx skills` 装。
+[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbaoweiwei12%2Fb2b-outreach%2Fmain%2Fplugin.json&query=%24.version&label=version&color=5e6ad2)](plugin.json)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Claude Code](https://img.shields.io/badge/Claude%20Code-plugin-d97757)](#claude-code)
+[![Codex](https://img.shields.io/badge/Codex-plugin-black)](#codex)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-0a7ea4)](https://agentskills.io)
+
+[功能](#功能) · [安装](#安装) · [快速开始](#快速开始) · [工作台](#工作台) · [1688 找货](#1688-找货与报价单) · [数据与隐私](#数据与隐私) · [开发](#开发)
+
+</div>
+
+---
+
+## 功能
+
+一个插件里有两个 skill，装一次两个都能用：
+
+| Skill | 做什么 | 产出 |
+|---|---|---|
+| **b2b-outreach** | 从 Google Maps 和商家网站找客户，按产品线筛选、查重，为每家写一条以对方真实情况开头的私信或邮件，放到工作台等你批准；批准后由助手在你的浏览器里逐条发送并记录 | 本地客户库、完整往来记录、到期跟进提醒、CSV 备份 |
+| **1688-sourcing** | 在 1688 按品类和价格区间搜货，按真实批发价和店铺评分挑出 20–30 款，逐个核对价格阶梯、材质、尺寸、颜色 | `采购价-内部.xlsx`（内部用）和 `Quotation-<日期>.xlsx`（英文报价单，可直接发给客户） |
+
+### 设计原则
+
+这不是群发工具。它是按「每天十几条、每条都像手写」设计的：
+
+- **每一条都由你批准。** 批准时会记下收件人、标题和正文的指纹，只有当天批准且之后没改过的消息才能发出去。命令行里故意没有批准命令，助手也不能替你点批准。
+- **少量。** 每个渠道每天有上限，默认合计 15 条，写在产品线的 `campaign.md` 里，可以自己改。
+- **不重复打扰。** 新客户按网站域名、Instagram、Facebook、LinkedIn、邮箱、电话、店名加城市查重；标成「勿再联系」后，这家不会再收到任何消息。
+- **你的账号，你来登录。** 所有操作都在你已登录的 Chrome 里进行。助手不输入密码，不处理验证码，遇到平台警告就停下。
+- **数据只在你电脑上。** 客户、草稿和发送记录存在本地 SQLite 里，工作台只监听 `127.0.0.1`。
+
+### 工作流程
+
+```mermaid
+flowchart LR
+    A["找客户<br/>Google Maps · 商家网站"] --> B["筛选、查重<br/>写入客户库"]
+    B --> C["逐家写草稿<br/>按话术和开场素材"]
+    C --> D{"工作台<br/>你来批准"}
+    D -- 修改或跳过 --> C
+    D -- 批准 --> E["在你的浏览器里<br/>逐条发送"]
+    E --> F["记录往来<br/>到期提醒跟进"]
+```
+
+### 渠道支持
+
+| 渠道 | 找客户 | 发送 | 说明 |
+|---|---|---|---|
+| Google Maps | 已验证 | — | 主要客户来源，不需要登录 |
+| 商家网站 | 已验证 | — | 提取邮箱、社媒账号和开场素材 |
+| Instagram | 未验证 | 已验证 | 私信，适合单店 |
+| Facebook | 未验证 | 已验证 | 主页私信 |
+| Gmail | — | 已验证 | 适合连锁和总部，发件人信息填齐后才能批准 |
+| LinkedIn | 未验证 | 已验证 | 带附言的好友请求，只用于经销商和连锁总部 |
+| YouTube | 只作线索来源 | — | 没有私信功能 |
+
+「已验证」指已经用 Claude Code + Claude in Chrome 实际跑通过。
 
 ## 安装
 
-先装 [uv](https://docs.astral.sh/uv/)（它会自带 Python，其余依赖第一次运行时自动装好）：
+### 前置条件
 
-```bash
-brew install uv
-```
+| 需要 | 用途 | 安装 |
+|---|---|---|
+| [uv](https://docs.astral.sh/uv/) | 运行后端和报价单脚本，会自带 Python，依赖第一次运行时自动安装 | `brew install uv` |
+| Google Chrome 和一个浏览器工具 | 找客户、发消息、搜 1688 | 见下面的[浏览器](#浏览器) |
+| Node.js 22 以上 | 只有用 `npx skills` 安装时才需要 | `brew install node` |
 
-然后按你用的助手选一种。
+工作台页面已经构建好并随插件发布，使用时不需要 Node。
 
-**Claude Code**，在会话里输入：
+### Claude Code
 
-```
-/plugin install b2b-outreach --marketplace baoweiwei12/b2b-outreach
+在会话里输入：
+
+```text
+/plugin marketplace add baoweiwei12/b2b-outreach
+/plugin install b2b-outreach@baoweiwei12
 ```
 
 或者在终端运行：
@@ -33,7 +95,7 @@ claude plugin marketplace add baoweiwei12/b2b-outreach
 claude plugin install b2b-outreach@baoweiwei12
 ```
 
-**Codex**，在终端运行：
+### Codex
 
 ```bash
 codex plugin marketplace add baoweiwei12/b2b-outreach
@@ -43,7 +105,9 @@ codex plugin marketplace add baoweiwei12/b2b-outreach
 codex plugin add b2b-outreach@baoweiwei12
 ```
 
-**任意助手**（Claude Code、Codex、Cursor、Gemini CLI……），需要 Node.js 22 以上：
+### 其他助手
+
+Cursor、Gemini CLI 等支持 [Agent Skills](https://agentskills.io) 的助手，用 `npx skills` 安装（Claude Code 和 Codex 也可以这样装）：
 
 ```bash
 npx skills add baoweiwei12/b2b-outreach -g
@@ -51,126 +115,169 @@ npx skills add baoweiwei12/b2b-outreach -g
 
 也可以手动安装：把 `skills/b2b-outreach` 和 `skills/1688-sourcing` 两个文件夹整个复制到 `~/.claude/skills/`（Claude Code）或 `~/.agents/skills/`（Codex 等）。
 
-装好后重启助手。以后更新：Claude Code 和 Codex 在插件管理里更新，`npx skills` 用 `npx skills update`。
+装好后重启助手，或开一个新会话。
 
-## 浏览器
+### 更新
+
+| 安装方式 | 更新命令 |
+|---|---|
+| Claude Code 插件 | `claude plugin marketplace update baoweiwei12`，再运行 `claude plugin update b2b-outreach@baoweiwei12` |
+| Codex 插件 | `codex plugin marketplace upgrade baoweiwei12` |
+| `npx skills` | `npx skills update` |
+
+更新或卸载都不会动你的数据（见[数据与隐私](#数据与隐私)）。
+
+### 浏览器
 
 找客户和发消息都在你自己的 Chrome 里进行，用的是你已经登录的账号，密码始终由你自己输入。
 
-- **Claude Code**：装 [Claude in Chrome](https://chromewebstore.google.com/detail/fcoeoabgfenejglbffodgkkbkcdhcgfn) 扩展，用和 Claude 相同的账号登录。这是目前实测过的方式。
-- **Codex 等其他助手**：给助手加一个能控制你正在用的 Chrome 的浏览器工具，比如 [Chrome DevTools MCP](https://developer.chrome.com/docs/devtools/agents/use-cases/auto-connect)（`--autoConnect`，Chrome 144 以上，在 `chrome://inspect/#remote-debugging` 打开远程调试）。这条路还没在真实发送中验证过，第一次用时助手会逐步截图确认。
+- **Claude Code**：安装 [Claude in Chrome](https://chromewebstore.google.com/detail/fcoeoabgfenejglbffodgkkbkcdhcgfn) 扩展，用和 Claude 相同的账号登录。这是目前实测过的方式。
+- **Codex 等其他助手**：给助手加一个能控制你正在用的 Chrome 的浏览器工具，比如 [Chrome DevTools MCP](https://developer.chrome.com/docs/devtools/agents/use-cases/auto-connect)（`--autoConnect`，需要 Chrome 144 以上，并在 `chrome://inspect/#remote-debugging` 打开远程调试）。这条路还没在真实发送中验证过，第一次用时助手会逐步截图确认。
 
 没有浏览器工具时，命令行、工作台和写草稿照常能用，只是不能自动找客户和发送。
 
-## 第一次使用
+## 快速开始
 
-对助手说：
+第一次使用，对助手说：
 
-```
+```text
 b2b-outreach 初始化
 ```
 
-它会检查 uv、建好你的数据目录 `~/b2b-outreach`、启动工作台，帮你选一个产品线（可以从自带的 `beauty-equipment` 复制一份），再请你在 Chrome 里登录要用的账号。
+助手会检查 uv、建好数据目录 `~/b2b-outreach`、启动工作台，帮你选一个产品线（可以从自带的 `beauty-equipment` 模板复制），再请你在 Chrome 里登录要用的账号。
 
-在 Claude Code 里也可以用斜杠命令：插件安装的是 `/b2b-outreach:b2b-outreach`，`npx skills` 装的是 `/b2b-outreach`。Codex 里用 `$b2b-outreach`，或者直接说「跑今天的客户」。
+之后用自然语言就行：
 
-## 每天用
+| 你说 | 助手会做什么 |
+|---|---|
+| `跑今天的 beauty-equipment` | 先处理到期的跟进，再找新客户、写草稿，放到工作台等你批准 |
+| `发送今天批准的消息` | 只发今天批准且没改过的消息，逐条核对收件人后发送，发一条记一条 |
+| `b2b-outreach 新建 salon-chairs` | 新建产品线：地区、主推产品、话术、渠道、卖点和发件人 |
+| `导出 beauty-equipment` | 把客户和往来记录导出成 CSV |
+| `帮我在 1688 找 20-30 元的女士手提包，整理成报价单` | 在 1688 找货，生成内部采购表和客户报价单 |
 
-```
-跑今天的 beauty-equipment
-```
-
-助手找好客户、写好消息后，会把它们放到工作台上等你批准。你批准完回来说一句「发送今天批准的消息」，助手就会在你登录的浏览器里一条条发出去。
+也可以用命令直接调用：Claude Code 插件是 `/b2b-outreach:b2b-outreach`，`npx skills` 安装的是 `/b2b-outreach`，Codex 里是 `$b2b-outreach`。
 
 ## 工作台
 
-一个只在你电脑上运行的网页：http://localhost:8765/ 。助手会帮你启动；也可以自己在终端运行 skill 里的 `scripts/outreach serve --open`。
+只在你电脑上运行的网页，地址是 http://localhost:8765/ 。助手会帮你启动，也可以在 skill 文件夹里运行 `scripts/outreach serve --open`。
 
-- **今日**：今天每个渠道发了几条、上限多少，需要你处理的事（待批准、该跟进、回复、还缺的信息），最近往来
-- **待批准**：左边是消息列表，右边是选中的那条，可以直接改字、批准或跳过。批准的那一刻会记下原文，之后再改就要重新批准；批准只在当天有效
-- **客户**：按状态分组的客户列表，可以筛选、搜索，点开在右侧看联系方式和全部往来记录，改状态、写备注。标成「勿再联系」后，这家店不会再收到任何消息
-- **设置**：直接编辑 `campaign.md` 和 `playbook.md`，旁边列出还有哪些「待补充」、会影响哪一步，点一下跳到那一段
-- **报价单**：1688 找货做的报价单，不属于哪个产品线。见下面「1688 找货、做报价单」
-
-还缺发件人信息时，邮件草稿里的 `{名字}` 这类占位符会被标出来，批准按钮是灰的，填好之前发不出去。
-
-快捷键：
-
-| 按键 | 作用 |
+| 页面 | 用途 |
 |---|---|
-| ⌘K | 跳转到页面、客户或草稿 |
-| J / K 或 ↑ / ↓ | 在待批准或客户列表里上下移动 |
-| ⌘Enter | 批准选中的消息（改过字就是保存并批准） |
-| Esc | 退出编辑、关闭侧栏 |
-| / | 在客户页搜索 |
-| ⌘S | 在设置页保存文档 |
+| **今日** | 各渠道今天发了几条、上限多少；待批准、该跟进、新回复、还缺的信息；最近往来 |
+| **待批准** | 左边是消息列表，右边是选中的那条，可以直接改字、批准或跳过。批准只在当天有效，批准后再改就要重新批准 |
+| **客户** | 按状态分组的客户列表，可以筛选、搜索；点开能看联系方式和全部往来、改状态、写备注 |
+| **设置** | 直接编辑 `campaign.md` 和 `playbook.md`，旁边列出还有哪些「待补充」、会卡住哪一步 |
+| **报价单** | 1688 找货做出的报价单，不属于某个产品线，详见[下一节](#1688-找货与报价单) |
 
-## 你的数据
+邮件草稿里还有没填的 `{名字}` 之类占位符时，会被标出来，批准按钮也是灰的，填好之前发不出去。
 
-都在 `~/b2b-outreach` 里，只在你的电脑上，更新或卸载 skill 都不会动它：
+| 快捷键 | 作用 |
+|---|---|
+| <kbd>⌘</kbd> <kbd>K</kbd> | 跳转到页面、客户、草稿或报价单 |
+| <kbd>J</kbd> / <kbd>K</kbd> 或 <kbd>↑</kbd> / <kbd>↓</kbd> | 在待批准或客户列表里上下移动 |
+| <kbd>⌘</kbd> <kbd>Enter</kbd> | 批准选中的消息（改过字就是保存并批准） |
+| <kbd>Esc</kbd> | 退出编辑、关闭侧栏 |
+| <kbd>/</kbd> | 在客户页搜索 |
+| <kbd>⌘</kbd> <kbd>S</kbd> | 在设置页保存文档 |
 
-- `campaigns/<名字>/campaign.md`、`playbook.md`：产品线的设置和话术，包括你的发件人信息
-- `data/outreach.db`：你的客户、草稿、批准记录和发送记录
+## 1688 找货与报价单
 
-想放到别处，设置环境变量 `OUTREACH_HOME`。
-
-每个人的数据是分开的，所以两个人跑同一个产品线时，系统查不出对方已经联系过的店，要先商量好各自负责的地区。
-
-备份成 CSV（可以用表格软件打开），对助手说「导出 beauty-equipment」，或自己运行 skill 里的：
-
-```bash
-scripts/outreach export beauty-equipment
-```
-
-文件会写到 `~/b2b-outreach/data/exports/beauty-equipment/`。
-
-## 1688 找货、做报价单
-
-对助手说：
-
-```
+```text
 帮我在 1688 找 20-30 元的女士手提包，整理成报价单
 ```
 
-助手会先一次问齐：搜什么、多少款、加价多少、汇率多少、要不要放商品图、客户名称。加价和汇率每次都会问，不会沿用上一次的数。然后它在你的 Chrome 里搜 1688（会翻 2–3 页），按品类、真实批发价、店铺评分筛掉不合适的（旅行包、仿大牌、价格不在区间里、同店同款），再逐个打开商品详情页核对价格阶梯、材质、颜色，最后生成两个文件：
+1. **一次问齐。** 助手先问：搜什么、要多少款、加价多少、汇率多少、要不要放商品图、客户名称。加价和汇率每次都会问，不沿用上次的数。
+2. **搜索和筛选。** 在你的 Chrome 里搜 1688（翻 2–3 页），去掉品类不对、带别家品牌、价格不在区间的商品；同一家店最多 3 款，不放几乎一样的款，优先选评分高、有真实销量的店。
+3. **逐个核对。** 打开每个商品的详情页，核对价格阶梯、起批量、材质、尺寸、颜色和重量。
+4. **生成文件。** 在 `~/b2b-outreach/quotes/<日期>-<名称>/` 里生成两份 Excel：
 
-- `采购价-内部.xlsx`：1688 标题、价格阶梯（人民币）、起批量、报价、运费、销量、店铺和评分、材质尺寸颜色重量、1688 链接、备注。只给你自己看。
-- `Quotation-<日期>.xlsx`：英文的商品名、材质、尺寸、颜色、起批量、美元单价和量大价。没有供应商、链接、成本，也没有中文。这是发给客户的。
+| 文件 | 给谁看 | 内容 |
+|---|---|---|
+| `采购价-内部.xlsx` | 只给你自己 | 1688 标题、人民币价格阶梯、起批量、报价、运费、销量、店铺和评分、规格、1688 链接、备注 |
+| `Quotation-<日期>.xlsx` | 发给客户 | 英文品名、材质、尺寸、颜色、起批量、美元单价和量大价；不含供应商、链接、成本和中文 |
 
-报价 = 采购价 × (1 + 加价%) ÷ 汇率，四舍五入到分。文件在 `~/b2b-outreach/quotes/<日期>-<名称>/`。
+报价按 **采购价 × (1 + 加价%) ÷ 汇率** 计算，四舍五入到分。
 
-做好的报价单也会出现在工作台的「报价单」页（http://localhost:8765/quotes ）：能看每款的图、采购价和报价，去掉不想要的款，换个加价、汇率、币种或客户名后点「重新生成」，再一键打开客户版、内部版或文件夹。不开工作台也行，跟助手说一声，它会用同样的商品重新生成，不用再搜一遍。
+做好的报价单会出现在工作台的「报价单」页（http://localhost:8765/quotes ）：可以看每款的图、采购价和报价，去掉不想要的款，换个加价、汇率、币种或客户名后点「重新生成」，再一键打开客户版、内部版或所在文件夹。不开工作台也行，跟助手说一声，它会用同样的商品重新生成，不用再搜一遍。
 
-几点说明：
+注意事项：
 
-- 1688 的商品图常带店铺水印，发给客户前先翻一遍报价单里的图。
-- 1688 弹出滑块验证时，助手会停下来请你自己拖，它不会去碰。它只看页面，不下单、不加采购车、不联系商家。
-- 也可以自己运行 skill 里的 `scripts/quote --help`。
+- 1688 的商品图常带店铺水印，发给客户前先把报价单里的图看一遍。
+- 1688 弹出滑块验证时，助手会停下来请你自己拖。它只看页面，不下单、不加采购车、不联系商家。
+- 报价单也可以不经助手、直接用命令生成，见 skill 文件夹里的 `scripts/quote --help`。
 
-## 新建一个产品线
+## 数据与隐私
 
+所有数据都在 `~/b2b-outreach`，只存在你的电脑上，更新或卸载 skill 都不会动它：
+
+```text
+~/b2b-outreach/
+├── campaigns/<产品线>/
+│   ├── campaign.md      产品、卖点、地区、搜索词、合格标准、渠道、每日上限、发件人
+│   └── playbook.md      你的话术：开场、介绍、跟进、常见问题
+├── data/
+│   ├── outreach.db      客户、草稿、批准记录、发送记录（SQLite）
+│   └── exports/         CSV 备份
+└── quotes/              1688 报价单，每次一个文件夹
 ```
-b2b-outreach 新建 salon-chairs
+
+- 想放到别处，设置环境变量 `OUTREACH_HOME`；报价单目录可以单独用 `OUTREACH_QUOTES_DIR` 指定。
+- 备份：对助手说「导出 beauty-equipment」，或在 skill 文件夹里运行 `scripts/outreach export beauty-equipment`，文件会写到 `~/b2b-outreach/data/exports/beauty-equipment/`。
+- 每个人的数据库是分开的。两个人跑同一个产品线时，系统查不出对方联系过谁，所以要先分好各自负责的地区。初始化时选「从现有产品线复制」，会复制产品和话术，并清空发件人信息。
+
+## 合规与使用边界
+
+- **邮件**按 CAN-SPAM 的要求写：真实的发件人和公司、如实的标题、公司邮寄地址，以及一句退订说明。发件人信息没填齐时，邮件草稿不能批准。
+- **私信**第一条不带链接和报价，对方回复后再发资料。所有关于产品的说法只来自你在 `campaign.md` 和 `playbook.md` 里写的内容。
+- **频率**由每日上限控制。请同时遵守各平台的使用条款和你所在地区的法规；收到平台警告、频率限制或验证码时，助手会停下来交给你处理。
+- **对方说不需要**就标记为不感兴趣或勿再联系，之后不会再联系。
+
+## 项目结构
+
+```text
+.
+├── skills/
+│   ├── b2b-outreach/            找客户、发消息的 skill（安装时整个复制）
+│   │   ├── SKILL.md             给助手的流程说明
+│   │   ├── references/          各平台的操作笔记
+│   │   ├── scripts/outreach     命令行入口
+│   │   ├── backend/             FastAPI + SQLAlchemy + SQLite，Alembic 迁移，pytest
+│   │   ├── web/                 构建好的工作台页面（由 frontend/ 生成）
+│   │   └── presets/             自带的产品线模板
+│   └── 1688-sourcing/           1688 找货报价的 skill
+│       ├── SKILL.md
+│       ├── references/1688.md   1688 页面读取代码和实测笔记
+│       ├── scripts/quote        生成报价单（单文件 Python，openpyxl）
+│       └── tests/
+├── frontend/                    工作台源码：React 19 + TypeScript + Vite + TanStack Query
+├── .claude-plugin/              Claude Code 插件和 marketplace 清单
+├── .agents/plugins/             Codex marketplace 清单
+└── plugin.json                  Codex 插件清单
 ```
 
-助手会问你地区、主推产品、话术、发送渠道，再一次性问齐卖点和发件人信息，然后填进 `campaign.md` 和 `playbook.md`。
+## 开发
 
-## 仓库结构（改代码看这里）
+```bash
+# 后端测试
+cd skills/b2b-outreach/backend && uv run pytest
 
-- `skills/b2b-outreach/`：找客户、发消息的 skill，安装时整个复制过去
-  - `SKILL.md`：给助手的流程说明；`references/platforms.md`：各平台的操作笔记
-  - `scripts/outreach`：命令行入口（`scripts/outreach --help`）
-  - `backend/`：Python 后端（FastAPI + SQLAlchemy + SQLite，Alembic 管理数据库版本），带测试
-  - `web/`：构建好的工作台页面（由 `frontend/` 生成，提交进仓库，所以装的人不需要 Node）
-  - `presets/`：自带的产品线模板
-- `skills/1688-sourcing/`：1688 找货报价的 skill
-  - `SKILL.md`：给助手的流程说明；`references/1688.md`：1688 页面的读取代码和实测笔记
-  - `scripts/quote`：生成报价单的命令（单文件 Python，依赖由 uv 自动安装）；`tests/`：测试
-- `frontend/`：工作台页面源码，React + TypeScript（Vite），界面按 Linear 的设计规范（深色）
-- `.claude-plugin/`：Claude Code 插件和 marketplace 清单；`plugin.json`、`.agents/plugins/`：Codex 插件清单
+# 报价单脚本测试（在仓库根目录运行）
+uv run --with pytest --with 'openpyxl>=3.1,<4' --with pillow pytest skills/1688-sourcing/tests -q
 
-开发说明在 `skills/b2b-outreach/SKILL.md` 最后一节「Changing the tool itself」。
+# 前端：开发服务器在 5173 端口，/api 代理到正在运行的 outreach serve
+pnpm --dir frontend install
+pnpm --dir frontend dev
+pnpm --dir frontend typecheck
+pnpm --dir frontend build        # 输出到 skills/b2b-outreach/web/，需要一起提交
+```
+
+- 改了 API 之后，重新生成接口定义：在 `skills/b2b-outreach/` 里运行 `scripts/outreach openapi --out ../../frontend/src/api/openapi.json`，再运行 `pnpm --dir frontend gen:api`。两者没同步时会有测试失败。
+- 改了 `models.py` 之后，运行 `uv run alembic revision --autogenerate -m "<说明>"`，检查生成的迁移文件后一起提交。
+- 发布新版本时，同时修改 `plugin.json`、`.claude-plugin/plugin.json` 和 `.claude-plugin/marketplace.json` 里的版本号；后端有改动时，还要改 `backend/pyproject.toml` 和 `outreach/__init__.py`。
+
+完整的开发说明见 [`skills/b2b-outreach/SKILL.md`](skills/b2b-outreach/SKILL.md) 最后一节「Changing the tool itself」。
 
 ## 许可
 
-MIT，见 [LICENSE](LICENSE)。
+[MIT](LICENSE) © baoweiwei12
