@@ -105,3 +105,15 @@ def test_doctor_names_the_running_workbench_version(settings, capsys, monkeypatc
     except SystemExit:
         pass  # other checks may fail in the test environment; only the workbench line matters here
     assert "workbench 0.0.1 running at http://localhost:8765/, not this" in capsys.readouterr().out
+
+
+def test_a_database_from_a_newer_version_gives_a_clear_error(engine):
+    from sqlalchemy import text
+
+    from outreach.errors import OutreachError
+    from outreach.migrate import ensure_db
+
+    with engine.begin() as c:
+        c.execute(text("UPDATE alembic_version SET version_num = 'ffffffffffff'"))
+    with pytest.raises(OutreachError, match="newer version"):
+        ensure_db(engine)

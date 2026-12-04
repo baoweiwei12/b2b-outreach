@@ -152,6 +152,52 @@
   color: var(--ink-2);
 }
 
+/* The conversation a waiting draft answers or follows up: theirs on the left, ours indented. */
+.thread {
+  display: grid;
+  gap: 8px;
+}
+.thread ol {
+  display: grid;
+  gap: 6px;
+}
+.thread .msg {
+  max-width: 92%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--s1);
+}
+.thread .msg.us {
+  justify-self: end;
+  background: transparent;
+  border-style: dashed;
+}
+.thread .msg-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.thread .msg p {
+  max-height: 9.5em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.thread .msg.them p {
+  color: var(--ink);
+}
+.thread .hint {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
 /* The message itself: what gets sent, so it reads like a letter. */
 .compose {
   border: 1px solid var(--line-2);

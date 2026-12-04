@@ -32,6 +32,11 @@ export function href(v: string, kind: string): string | null {
     return "https://www.instagram.com/" + encodeURIComponent(handle) + "/";
   }
   if (kind === "email") return null;
+  if (kind === "alibaba") {
+    // An inquiry number (询价单号) opens the whole conversation with that buyer.
+    const n = v.match(/\d{6,}/)?.[0];
+    return n ? `https://message.alibaba.com/message/maDetail.htm?imInquiryId=${n}` : null;
+  }
   const u = /^https?:\/\//i.test(v) ? v : "https://" + v;
   try {
     const x = new URL(u);

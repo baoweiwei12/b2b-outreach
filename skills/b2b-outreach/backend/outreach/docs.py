@@ -20,6 +20,8 @@ BLOCKS = {
         "产品": "sourcing", "目标地区": "sourcing", "搜索词": "sourcing", "合格客户": "qualifying",
         "卖点和价格": "replies only (first messages can go out without it)",
         "发件人": "email (sender name, company and postal address are required)",
+        # Alibaba.com inquiry campaigns: answers can be drafted with a {placeholder} until these are filled.
+        "店铺产品": "replies only", "报价规则": "replies only", "署名": "replies only",
     },
     "playbook.md": {
         "产品介绍（对方回复以后才用）": "replies only", "常见问题和回答": "replies only",

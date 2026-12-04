@@ -200,6 +200,7 @@ function LeadBody({ campaign, detail }: { campaign: string; detail: LeadDetail }
         {field("Facebook", lead.facebook, "web")}
         {field("LinkedIn", lead.linkedin, "web")}
         {field("YouTube", lead.youtube, "web")}
+        {field("国际站询价单号", lead.alibaba, "alibaba")}
         {field("联系人", lead.contact_name)}
         {field("适合的产品", lead.product_fit)}
         {field("开头细节", lead.hook)}

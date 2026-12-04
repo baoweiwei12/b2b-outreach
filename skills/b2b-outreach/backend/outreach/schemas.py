@@ -58,6 +58,7 @@ class LeadOut(BaseModel):
     facebook: str
     linkedin: str
     youtube: str
+    alibaba: str = Field(description="Alibaba.com inquiry numbers (询价单号), space separated")
     contact_name: str
     source: str
     product_fit: str
@@ -77,6 +78,12 @@ class LeadOut(BaseModel):
         return cls(id=lead.code, touches=lead.touches or 0, added=lead.added.isoformat(),
                    first_contact=lead.first_contact.isoformat() if lead.first_contact else "",
                    last_contact=lead.last_contact.isoformat() if lead.last_contact else "", **data)
+
+
+class ThreadMsg(BaseModel):
+    at: str
+    kind: str = Field(description="reply = they wrote; first | answer | followup1 | followup2 = we did")
+    text: str
 
 
 class DraftOut(BaseModel):
@@ -99,6 +106,7 @@ class DraftOut(BaseModel):
     city: str
     hook: str
     lead_status: str
+    thread: list[ThreadMsg] = Field(description="Last messages with this lead, oldest first (waiting drafts only)")
 
     @classmethod
     def of(cls, svc: Outreach, d: Draft) -> DraftOut:
@@ -107,7 +115,8 @@ class DraftOut(BaseModel):
                    approved_at=d.approved_at.isoformat() if d.approved_at else None,
                    sent_at=d.sent_at.isoformat() if d.sent_at else None, note=d.note,
                    hash=svc.hash_of(d), blockers=svc.blockers_of(d), state=svc.state_of(d),
-                   business=d.lead.business, city=d.lead.city, hook=d.lead.hook, lead_status=d.lead.status)
+                   business=d.lead.business, city=d.lead.city, hook=d.lead.hook, lead_status=d.lead.status,
+                   thread=[ThreadMsg(at=e.at.isoformat(), kind=e.kind, text=e.text) for e in svc.thread(d)])
 
 
 class LogOut(BaseModel):

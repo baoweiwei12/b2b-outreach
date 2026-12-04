@@ -244,6 +244,15 @@ def cmd_sent(app: App, a) -> None:
 
 # ---- data ------------------------------------------------------------------------------------
 
+def cmd_inquiries(app: App, a) -> None:
+    items = load_json(a.file)
+
+    def go(svc: Outreach):
+        res = svc.plan_inquiries(items) if a.plan else svc.sync_inquiries(items)
+        out(json.dumps(res, ensure_ascii=False, indent=1))
+    app.run(a.campaign, go)
+
+
 def cmd_campaigns(app: App, a) -> None:
     names = docs.list_campaigns(app.settings.campaigns_dir)
     if not names:
@@ -450,10 +459,18 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("kind", choices=rules.LOG_KINDS)
     sp.add_argument("text")
     cmd("today", cmd_today, "messages sent today, daily caps and what is left (JSON)")
-    cmd("due", cmd_due, "contacted leads due a follow-up (4 days after the first touch, 7 after the second)") \
+    cmd("due", cmd_due, "leads that need a message from us: follow-ups (4 days after the first touch, 7 after "
+        "the second) and Alibaba.com buyers waiting for an answer") \
         .add_argument("days", nargs="?", type=int)
     cmd("searched", cmd_searched, "list searches already run; with arguments, record one: "
         "<platform> <query> <listings> <added> [notes]").add_argument("rest", nargs="*")
+
+    sp = cmd("inquiries", cmd_inquiries, "Alibaba.com inquiries: record conversations read from their pages "
+             "([{alibaba, business, country, email, ..., messages: [{at, from: buyer|us, text}]}]) and print what "
+             "each needs next (JSON); with --plan, read rows of the inquiry list ([{alibaba, updated}]) and print "
+             "which to open")
+    sp.add_argument("file", help="JSON file, or -")
+    sp.add_argument("--plan", action="store_true", help="only decide which conversations to open")
 
     cmd("add-drafts", cmd_add_drafts, "add a JSON array of drafts as pending "
         "({lead_id, channel, kind, recipient, subject, text, note})").add_argument("file", help="JSON file, or -")

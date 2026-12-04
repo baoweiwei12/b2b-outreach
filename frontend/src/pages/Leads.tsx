@@ -12,7 +12,7 @@ import { PageHeader } from "../ui/PageHeader";
 import { LeadPeek } from "./LeadPeek";
 
 const haystack = (l: LeadOut) =>
-  [l.id, l.business, l.city, l.category, l.email, l.instagram, l.facebook, l.linkedin, l.website, l.contact_name]
+  [l.id, l.business, l.city, l.category, l.email, l.instagram, l.facebook, l.linkedin, l.website, l.contact_name, l.alibaba]
     .join(" ")
     .toLowerCase();
 

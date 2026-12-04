@@ -37,6 +37,22 @@ type Props = {
   focusRow: (id: string) => void;
 };
 
+/** The alibaba.com product pages the inquiry snippet adds to a card, as links (to check the price tiers).
+ * Other addresses in a buyer's text stay plain text: they come from strangers. */
+const PRODUCT_URL = /(https:\/\/www\.alibaba\.com\/product-detail\/_\d+\.html)/;
+
+function productLinks(text: string) {
+  return text.split(PRODUCT_URL).map((part, i) =>
+    i % 2 ? (
+      <a key={i} className="ext" href={part} target="_blank" rel="noopener noreferrer">
+        商品页面<span aria-hidden="true"> ↗</span>
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+
 function fit(t: HTMLTextAreaElement | null) {
   if (!t) return;
   t.style.height = "auto";
@@ -285,6 +301,24 @@ export function DraftDetail({
             </>
           )}
         </dl>
+
+        {d.thread.length > 0 && (
+          <section className="thread" aria-label="最近的对话">
+            <h3 className="eyebrow">最近的对话</h3>
+            <ol>
+              {d.thread.map((msg, i) => (
+                <li key={`${msg.at}-${i}`} className={cx("msg", msg.kind === "reply" ? "them" : "us")}>
+                  <div className="msg-meta">
+                    <span>{msg.kind === "reply" ? "对方" : `我们 · ${kindLabel(msg.kind)}`}</span>
+                    <span className="mono faint">{fmt(msg.at, today)}</span>
+                  </div>
+                  <p>{productLinks(msg.text)}</p>
+                </li>
+              ))}
+            </ol>
+            {d.thread[d.thread.length - 1]?.kind === "reply" && <p className="hint">下面这条回复的是对方最后这条消息。</p>}
+          </section>
+        )}
 
         <div className={cx("compose", !editable && "readonly", m.over && "over")}>
           {d.channel === "email" && (

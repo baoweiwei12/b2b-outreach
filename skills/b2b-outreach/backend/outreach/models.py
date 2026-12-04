@@ -39,6 +39,8 @@ class Lead(Base):
     facebook: Mapped[str] = mapped_column(String(500), default="")
     linkedin: Mapped[str] = mapped_column(String(500), default="")
     youtube: Mapped[str] = mapped_column(String(500), default="")
+    # Inquiry number (询价单号) of the Alibaba.com conversation with this buyer.
+    alibaba: Mapped[str] = mapped_column(String(64), default="", server_default="")
     contact_name: Mapped[str] = mapped_column(String(200), default="")
     source: Mapped[str] = mapped_column(String(500), default="")
     product_fit: Mapped[str] = mapped_column(String(300), default="")
@@ -73,6 +75,8 @@ class Draft(Base):
     text: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(20), default="pending")
     created_at: Mapped[dt.datetime] = mapped_column(DateTime)
+    # When the text was last written or rewritten: a reply received after it may leave the text out of date.
+    written_at: Mapped[dt.datetime | None] = mapped_column(DateTime, default=None)
     approved_at: Mapped[dt.datetime | None] = mapped_column(DateTime, default=None)
     approved_hash: Mapped[str] = mapped_column(String(64), default="")
     sent_at: Mapped[dt.datetime | None] = mapped_column(DateTime, default=None)

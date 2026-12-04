@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
 import { useDrafts, useLeads, useOverview } from "../api/queries";
 import { group } from "../lib/drafts";
@@ -63,8 +63,13 @@ export function TodayPage() {
   const pend = drafts.filter((d) => group(d) === "pending");
   const sendable = pend.filter((d) => !d.blockers.length).length;
   const ready = drafts.filter((d) => group(d) === "approved");
-  const replied = leads.filter((l) => l.status === "replied");
+  // Alibaba.com buyers who wrote are listed with what is due (their answer), not here.
+  const replied = leads.filter((l) => l.status === "replied" && !l.alibaba);
   const recent = ov.recent.slice(0, 8);
+  // Channels this campaign uses: a daily cap in campaign.md, or something sent today. An inquiry campaign
+  // has no caps, so it shows its one channel; a campaign with neither shows them all.
+  const used = CHANNELS.filter((ch) => s.caps[ch] != null || (s.sent[ch] ?? 0) > 0);
+  const tiles = used.length ? used : leads.some((l) => l.alibaba) ? ["alibaba"] : CHANNELS;
   const todo = replied.length + (pend.length ? 1 : 0) + ov.due.length + (ready.length ? 1 : 0) + ov.todos.length;
 
   return (
@@ -78,8 +83,12 @@ export function TodayPage() {
         }
       />
       <div className="page-body today">
-        <section className="metrics" aria-label="今天发出的数量">
-          {CHANNELS.map((ch) => (
+        <section
+          className="metrics"
+          aria-label="今天发出的数量"
+          style={{ "--cols": tiles.length + 1 } as CSSProperties}
+        >
+          {tiles.map((ch) => (
             <Metric
               key={ch}
               label={CH[ch] ?? ch}
@@ -119,10 +128,14 @@ export function TodayPage() {
                   key={`d-${d.id}`}
                   to={to(`leads?lead=${encodeURIComponent(d.id)}`)}
                   icon={<StatusGlyph glyph="clock" tone="blue" />}
-                  title={`该跟进 ${d.business}`}
-                  meta={`上次 ${d.last_contact} · 第 ${d.touches} 次 · ${channelLabel(d.channel)}${
-                    d.channel === "linkedin" ? " · 先确认对方已接受好友请求" : ""
-                  }`}
+                  title={d.next === "answer" ? `${d.business} 的询盘等你回复` : `该跟进 ${d.business}`}
+                  meta={
+                    d.next === "answer"
+                      ? `${channelLabel(d.channel)} · ${d.last_contact ? `上次回复 ${d.last_contact}` : "还没回复过"}`
+                      : `上次 ${d.last_contact} · 第 ${d.touches} 次 · ${channelLabel(d.channel)}${
+                          d.channel === "linkedin" ? " · 先确认对方已接受好友请求" : ""
+                        }`
+                  }
                   side={<span className="pill">{d.has_draft ? `已写好${kindLabel(d.next)}` : `该写${kindLabel(d.next)}`}</span>}
                 />
               ))}
@@ -165,7 +178,13 @@ export function TodayPage() {
                       <span className="feed-main">
                         <span className="feed-line">
                           <b>{g.business}</b>
-                          <span className="subtle">{inbound ? "回复了" : `收到你的${kindLabel(g.kind)}消息`}</span>
+                          <span className="subtle">
+                            {inbound
+                              ? g.channel === "alibaba"
+                                ? "发来消息"
+                                : "回复了"
+                              : `收到你的${kindLabel(g.kind)}消息`}
+                          </span>
                           <span className="tag">
                             <ChannelIcon c={g.channel} size={13} />
                             {channelLabel(g.channel)}

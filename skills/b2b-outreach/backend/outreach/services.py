@@ -7,6 +7,7 @@ approve command, so the agent cannot approve its own drafts.
 from __future__ import annotations
 
 import datetime as dt
+from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -22,6 +23,12 @@ CLOSED_LABEL = {"not_interested": "不感兴趣", "do_not_contact": "勿再联�
 TEXT_FIELDS = tuple(f for f in rules.LEAD_FIELDS if f not in ("touches", "first_contact", "last_contact"))
 # Fields an incoming lead may carry but that are always assigned here.
 IGNORED_ON_ADD = ("id", "code", "added")
+# What a conversation read from Alibaba.com may say about the buyer.
+INQUIRY_FIELDS = ("business", "contact_name", "country", "city", "email", "phone", "website", "category",
+                  "product_fit")
+# Lead statuses a synced conversation leaves alone: set by the user, or no longer worth a message.
+KEEP_STATUS = (*rules.CLOSED, "interested", "won", "skipped")
+STALE_DRAFT = "对方在这条草稿写好之后又发来了消息：按新消息重写，或跳过"
 
 
 class Clock:
@@ -68,6 +75,17 @@ def parse_date(v) -> dt.date | None:
         return dt.date.fromisoformat(str(v)[:10])
     except ValueError as e:
         raise Invalid(f"not a date (YYYY-MM-DD): {v!r}") from e
+
+
+def parse_at(v) -> dt.datetime:
+    """A message time as the pages show it: 2026-11-14 23:37 (seconds optional), or a date alone."""
+    s = str(v or "").strip().replace("T", " ")
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try:
+            return dt.datetime.strptime(s, fmt)
+        except ValueError:
+            pass
+    raise Invalid(f"not a time (YYYY-MM-DD HH:MM): {v!r}")
 
 
 def parse_int(v, name: str) -> int:
@@ -227,14 +245,15 @@ class Outreach:
                          at=self.clock.now(), channel=channel, kind=kind, text=text)
         self.s.add(entry)
         if kind == "reply":
-            if lead.status in ("contacted", "approved", "drafted"):
+            if lead.status in ("new", "qualified", "contacted", "approved", "drafted"):
                 lead.status = "replied"
         else:
             lead.first_contact = lead.first_contact or self.today()
             lead.last_contact = self.today()
             lead.touches = (lead.touches or 0) + 1
             lead.channel = channel
-            if lead.status in ("new", "qualified", "drafted", "approved"):
+            if lead.status in ("new", "qualified", "drafted", "approved") or (
+                    kind == "answer" and lead.status == "replied"):
                 lead.status = "contacted"
         self.s.flush()
         return entry
@@ -254,12 +273,22 @@ class Outreach:
         return {"date": self.today().isoformat(), "sent": counts, "total": total, "caps": cap, "left": left}
 
     def due(self, days: int | None = None) -> list[tuple[Lead, str]]:
+        """Leads that need a message from us next: follow-ups, and Alibaba.com buyers waiting for an answer.
+
+        An Alibaba.com conversation is judged from its messages (who wrote last, and when); other leads
+        by touches since the first contact."""
         out = []
-        for lead in self.leads(["contacted"]):
-            kind = rules.next_followup(lead.status, lead.last_contact, lead.touches, self.today(), days)
+        for lead in self.leads():
+            if lead.alibaba:
+                kind = None if lead.status in KEEP_STATUS else self.conversation_next(lead, days)
+            else:
+                kind = rules.next_followup(lead.status, lead.last_contact, lead.touches, self.today(), days)
             if kind:
                 out.append((lead, kind))
         return out
+
+    def conversation_next(self, lead: Lead, days: int | None = None) -> str | None:
+        return rules.conversation_next([(e.at, e.kind) for e in self.log_entries(lead)], self.today(), days)
 
     def searches(self) -> list[Search]:
         return list(self.s.scalars(select(Search).where(Search.campaign_id == self.campaign.id).order_by(Search.id)))
@@ -294,9 +323,22 @@ class Outreach:
     def hash_of(d: Draft) -> str:
         return rules.draft_hash(d.channel, d.recipient, d.subject, d.text)
 
-    @staticmethod
-    def blockers_of(d: Draft) -> list[str]:
-        return rules.draft_blockers(d.channel, d.recipient, d.subject, d.text)
+    def blockers_of(self, d: Draft) -> list[str]:
+        out = rules.draft_blockers(d.channel, d.recipient, d.subject, d.text)
+        if d.status in rules.OPEN_DRAFT and self.replied_since(d):
+            out.append(STALE_DRAFT)
+        return out
+
+    def replied_since(self, d: Draft) -> bool:
+        """Whether they wrote again after this draft's text was last written, so it may no longer fit."""
+        return bool(self.s.scalar(select(func.count()).where(
+            LogEntry.lead_id == d.lead_id, LogEntry.kind == "reply", LogEntry.at > (d.written_at or d.created_at))))
+
+    def thread(self, d: Draft, n: int = 4) -> list[LogEntry]:
+        """The last messages with this lead, oldest first: what a waiting draft answers or follows up."""
+        if d.status not in rules.OPEN_DRAFT:
+            return []
+        return list(reversed(self.log_entries(d.lead, limit=n)))
 
     def state_of(self, d: Draft) -> str:
         return rules.approval_state(d.status, d.approved_at, d.approved_hash, self.hash_of(d),
@@ -335,7 +377,7 @@ class Outreach:
                       channel=it["channel"], kind=kind, recipient=str(it.get("recipient") or "").strip(),
                       subject=rules.normalize_subject(str(it.get("subject") or "")),
                       text=rules.normalize_text(str(it.get("text") or "")).strip(), status="pending",
-                      created_at=self.clock.now(), note=str(it.get("note") or ""))
+                      created_at=self.clock.now(), written_at=self.clock.now(), note=str(it.get("note") or ""))
             self.s.add(d)
             self.s.flush()
             if lead.status in ("new", "qualified"):
@@ -357,6 +399,7 @@ class Outreach:
         new_subject = rules.normalize_subject(d.subject if subject is None else subject)
         if (new_text, new_subject) != (d.text, d.subject):
             d.text, d.subject = new_text, new_subject
+            d.written_at = self.clock.now()
             self._unapprove(d)
         self.s.flush()
         return d
@@ -447,3 +490,173 @@ class Outreach:
         d.status, d.sent_at = "sent", self.clock.now()
         self.s.flush()
         return d
+
+    # ---- Alibaba.com inquiries ---------------------------------------------------------------
+
+    def plan_inquiries(self, rows: list) -> dict:
+        """Which rows of the Alibaba.com inquiry list to open: conversations not recorded yet, and ones
+        updated since the last message recorded. `rows` are [{alibaba, updated}] as the list shows them
+        (updated is a date, or a date and time)."""
+        if not isinstance(rows, list):
+            raise Invalid("expected a JSON array of {alibaba, updated}")
+        known: dict[str, Lead] = {}
+        for lead in self.leads():
+            for n in rules.alibaba_ids(lead.alibaba):
+                known.setdefault(n, lead)
+        opened, skip, seen = [], [], set()
+        for r in rows:
+            ids = rules.alibaba_ids(r.get("alibaba") if isinstance(r, dict) else None)
+            if not ids or ids[0] in seen:
+                continue
+            key = ids[0]
+            seen.add(key)
+            lead = known.get(key)
+            if lead is None:
+                opened.append({"alibaba": key, "why": "new"})
+                continue
+            last = self.log_entries(lead, limit=1)
+            raw = str(r.get("updated") or "").strip()
+            at = parse_at(raw) if raw else None
+            if not last:  # recorded without messages (one that cannot be answered): compare with when it was added
+                newer = at is None or at.date() >= lead.added
+            else:
+                newer = at is None or (at > last[0].at if len(raw) > 10 else at.date() >= last[0].at.date())
+            if newer:
+                opened.append({"alibaba": key, "lead_id": lead.code, "why": "updated"})
+            else:
+                skip.append(key)
+        return {"open": opened, "skip": skip}
+
+    def sync_inquiries(self, items: list) -> list[dict]:
+        """Record Alibaba.com conversations read from their pages, and say what each needs next.
+
+        Each item: {alibaba, business, contact_name, country, email, ..., messages: [{at, from, text}]}
+        with from = buyer | us. Buyers are matched by inquiry number or email; messages already recorded
+        are skipped, so the same conversation can be synced again any time. An item with `cannot_reply`
+        (the page's notice that the buyer's account is gone) marks the buyer skipped, with the notice in
+        notes, and skips any message still waiting for them."""
+        if not isinstance(items, list):
+            raise Invalid("expected a JSON array of conversations")
+        out = []
+        for it in items:
+            key = rules.alibaba_ids(it.get("alibaba"))[:1] if isinstance(it, dict) else []
+            try:
+                with self.s.begin_nested():
+                    out.append(self._sync_conversation(it))
+            except (Invalid, Conflict) as e:
+                out.append({"alibaba": key[0] if key else "?", "error": str(e)})
+        templates = self._template_texts()
+        for r in out:
+            if r.get("lead_id"):
+                ours = [e for e in self.log_entries(self.lead(r["lead_id"])) if e.kind != "reply"]
+                r["our_last_is_template"] = bool(ours) and " ".join(ours[-1].text.split()) in templates
+        return out
+
+    def _sync_conversation(self, it) -> dict:
+        if not isinstance(it, dict):
+            raise Invalid("not a JSON object")
+        unknown = set(it) - {"alibaba", "messages", "cannot_reply", *INQUIRY_FIELDS}
+        if unknown:
+            raise Invalid(f"unknown fields: {sorted(unknown)}")
+        ids = rules.alibaba_ids(it.get("alibaba"))
+        if not ids:
+            raise Invalid("alibaba (the inquiry number, 询价单号) is required")
+        msgs = it.get("messages")
+        if not isinstance(msgs, list):
+            raise Invalid("messages must be a list of {at, from, text}")
+        parsed = []
+        for m in msgs:
+            if not isinstance(m, dict) or m.get("from") not in ("buyer", "us"):
+                raise Invalid("each message needs at, from (buyer or us) and text")
+            text = rules.normalize_text(str(m.get("text") or "")).strip()
+            if text:
+                parsed.append((parse_at(m.get("at")), "reply" if m["from"] == "buyer" else "answer", text))
+        parsed.sort(key=lambda x: x[0])
+
+        data = {f: str(it.get(f) or "").strip() for f in INQUIRY_FIELDS}
+        if "@" not in data["email"]:
+            data["email"] = ""
+        found = self.find({"alibaba": " ".join(ids), "email": data["email"]})
+        if found:
+            lead = found[0]
+            for f, v in data.items():
+                if v and not getattr(lead, f):
+                    setattr(lead, f, v)
+            have = rules.alibaba_ids(lead.alibaba)
+            lead.alibaba = " ".join(have + [n for n in ids if n not in have])
+        else:
+            name = data["business"] or data["contact_name"] or f"Alibaba buyer {ids[0]}"
+            lead = self.add_lead({**data, "business": name, "alibaba": " ".join(ids), "source": "alibaba",
+                                  "channel": "alibaba"})
+
+        entries = self.log_entries(lead)
+        added = 0
+        for at, kind, text in parsed:
+            if any(self._same_message(e, at, kind, text) for e in entries):
+                continue
+            e = LogEntry(campaign_id=self.campaign.id, lead_id=lead.id, at=at, channel="alibaba", kind=kind,
+                         text=text)
+            self.s.add(e)
+            entries.append(e)
+            added += 1
+        self.s.flush()
+        entries = self.log_entries(lead)
+        self._settle_conversation(lead, entries)
+        notice = " ".join(str(it.get("cannot_reply") or "").split())
+        if notice:
+            self._cannot_reply(lead, notice)
+
+        last = entries[-1] if entries else None
+        waiting = self.open_drafts(lead)
+        return {
+            "alibaba": ids[0], "lead_id": lead.code, "business": lead.business, "status": lead.status,
+            "new_messages": added,
+            "last_from": None if last is None else ("buyer" if last.kind == "reply" else "us"),
+            "last_at": last.at.isoformat(sep=" ", timespec="minutes") if last else None,
+            "next": None if lead.status in KEEP_STATUS else
+            rules.conversation_next([(e.at, e.kind) for e in entries], self.today()),
+            "open_draft": waiting[0].code if waiting else None,
+            "stale_draft": bool(waiting) and self.replied_since(waiting[0]),
+        }
+
+    @staticmethod
+    def _same_message(e: LogEntry, at: dt.datetime, kind: str, text: str) -> bool:
+        if (e.kind == "reply") != (kind == "reply") or not rules.same_message(e.text, text):
+            return False
+        if abs(e.at - at) <= dt.timedelta(minutes=1):
+            return True
+        # Sent through a draft: logged when it was sent, which the page may show a little differently.
+        return e.draft_id is not None and abs(e.at - at) <= dt.timedelta(days=2)
+
+    def _settle_conversation(self, lead: Lead, entries: list[LogEntry]) -> None:
+        """Contact dates, touches and status follow from the conversation as recorded."""
+        ours = [e for e in entries if e.kind != "reply"]
+        lead.touches = len(ours)
+        lead.first_contact = ours[0].at.date() if ours else None
+        lead.last_contact = ours[-1].at.date() if ours else None
+        lead.channel = "alibaba"
+        if entries and lead.status not in KEEP_STATUS and not self.open_drafts(lead):
+            lead.status = "replied" if entries[-1].kind == "reply" else "contacted"
+        self.s.flush()
+
+    def _cannot_reply(self, lead: Lead, notice: str) -> None:
+        """The page says this buyer can no longer be answered (account closed or restricted)."""
+        if lead.status not in rules.CLOSED:
+            lead.status = "skipped"
+        for d in self.open_drafts(lead):
+            d.status, d.approved_at, d.approved_hash = "skipped", None, ""
+            d.note = "国际站：对方无法再接收消息"
+        line = f"国际站：{notice}"
+        if line not in lead.notes:
+            self.set_notes(lead, f"{lead.notes} {line}" if lead.notes else line)
+        self.s.flush()
+
+    def _template_texts(self) -> set[str]:
+        """Texts we sent to three or more buyers: a canned reply, not an answer to their question."""
+        by_text: dict[str, set[int]] = defaultdict(set)
+        for lead_id, text in self.s.execute(select(LogEntry.lead_id, LogEntry.text).where(
+                LogEntry.campaign_id == self.campaign.id, LogEntry.channel == "alibaba",
+                LogEntry.kind != "reply")):
+            by_text[" ".join(text.split())].add(lead_id)
+        return {t for t, leads in by_text.items() if len(leads) >= 3}
+

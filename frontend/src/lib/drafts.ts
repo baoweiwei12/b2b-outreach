@@ -27,6 +27,8 @@ export function group(d: DraftOut): Group {
 }
 
 const chars = (s: string) => [...s].length;
+/** The Alibaba.com reply box refuses anything shorter. */
+const ALIBABA_MIN_CHARS = 10;
 
 /** The live length counter: characters for a LinkedIn note, words for everything else. */
 export function measure(channel: string, text: string, L: Limits) {
@@ -36,7 +38,7 @@ export function measure(channel: string, text: string, L: Limits) {
   }
   const t = text.trim();
   const n = t ? t.split(/\s+/).length : 0;
-  const limit = channel === "email" ? L.email_words : L.dm_words;
+  const limit = channel === "email" || channel === "alibaba" ? L.email_words : L.dm_words;
   return { n, limit, unit: "词", over: n > limit };
 }
 
@@ -51,5 +53,7 @@ export function liveBlockers(channel: string, subject: string, text: string, rec
   if (channel === "email" && !subject.trim()) out.push("邮件没有主题");
   if (channel === "linkedin" && chars(text) > L.linkedin_chars)
     out.push(`LinkedIn 附言 ${chars(text)} 字符，超过 ${L.linkedin_chars}`);
+  if (channel === "alibaba" && text.trim() && chars(text.trim()) < ALIBABA_MIN_CHARS)
+    out.push(`国际站回复至少 ${ALIBABA_MIN_CHARS} 个字符`);
   return out;
 }

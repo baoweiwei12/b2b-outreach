@@ -11,7 +11,7 @@ TODO = "待补充"
 
 LEAD_FIELDS = (
     "business", "category", "city", "region", "country",
-    "website", "email", "phone", "instagram", "facebook", "linkedin", "youtube",
+    "website", "email", "phone", "instagram", "facebook", "linkedin", "youtube", "alibaba",
     "contact_name", "source", "product_fit", "hook", "status", "channel",
     "first_contact", "last_contact", "touches", "notes",
 )
@@ -29,10 +29,14 @@ CLOSED = ("not_interested", "do_not_contact")
 
 DRAFT_STATUSES = ("pending", "approved", "skipped", "sent")
 OPEN_DRAFT = ("pending", "approved")
-CHANNELS = ("instagram", "email", "facebook", "linkedin")
-KINDS = ("first", "followup1", "followup2")
+CHANNELS = ("instagram", "email", "facebook", "linkedin", "alibaba")
+# first: the opening message; answer: a reply to something they wrote (an Alibaba.com inquiry);
+# followup1/2: after they went quiet.
+KINDS = ("first", "answer", "followup1", "followup2")
 LOG_KINDS = (*KINDS, "reply")
 LINKEDIN_NOTE_MAX = 200
+# The Alibaba.com reply box refuses fewer characters than this.
+ALIBABA_MIN_CHARS = 10
 # Soft length guides shown in the workbench (words).
 DM_WORDS, EMAIL_WORDS = 60, 120
 PLACEHOLDER = re.compile(r"\{[^{}\n]+\}")
@@ -86,6 +90,13 @@ def social_key(v: str | None) -> str:
     return host + p.path.rstrip("/") + q
 
 
+def alibaba_ids(v: str | None) -> list[str]:
+    """Inquiry numbers (询价单号) in a value: a number, several separated by spaces, or a detail URL.
+
+    One buyer can have several inquiry numbers; they all open the same conversation."""
+    return re.findall(r"\d{6,}", str(v or ""))
+
+
 def slug(s: str | None) -> str:
     return re.sub(r"[^a-z0-9]", "", (s or "").lower())
 
@@ -100,8 +111,11 @@ def lead_keys(row: dict) -> set[str]:
     for f in ("facebook", "linkedin", "youtube"):
         if row.get(f):
             k.add(f + ":" + social_key(row[f]))
-    if row.get("email"):
-        k.add("email:" + str(row["email"]).strip().lower())
+    for n in alibaba_ids(row.get("alibaba")):
+        k.add("ali:" + n)
+    email = str(row.get("email") or "").strip().lower()
+    if "@" in email:  # a page's "-" or "N/A" is not an address and must not match every lead without one
+        k.add("email:" + email)
     digits = re.sub(r"\D", "", str(row.get("phone") or ""))
     if len(digits) >= 10:
         k.add("phone:" + digits[-10:])
@@ -142,6 +156,8 @@ def draft_blockers(channel: str, recipient: str, subject: str, text: str) -> lis
         out.append("邮件没有主题")
     if channel == "linkedin" and len(text) > LINKEDIN_NOTE_MAX:
         out.append(f"LinkedIn 附言 {len(text)} 字符，超过 {LINKEDIN_NOTE_MAX}")
+    if channel == "alibaba" and text.strip() and len(text.strip()) < ALIBABA_MIN_CHARS:
+        out.append(f"国际站回复至少 {ALIBABA_MIN_CHARS} 个字符")
     return out
 
 
@@ -174,3 +190,32 @@ def next_followup(status: str, last_contact: dt.date | None, touches: int, today
     if last_contact <= today - dt.timedelta(days=wait):
         return "followup1" if touches <= 1 else "followup2"
     return None
+
+
+def conversation_next(entries: list[tuple[dt.datetime, str]], today: dt.date,
+                      days: int | None = None) -> str | None:
+    """What a conversation needs from us next, from its log as (at, kind), oldest first.
+
+    'answer' when they wrote last. When we wrote last: 'followup1' / 'followup2' once they have been
+    quiet long enough since our last message (4 days, then 7), at most two follow-ups after their last
+    message. None otherwise."""
+    if not entries:
+        return None
+    if entries[-1][1] == "reply":
+        return "answer"
+    ours = 0
+    for _, kind in reversed(entries):
+        if kind == "reply":
+            break
+        ours += 1
+    wait = FOLLOWUP_WAIT.get(ours) if days is None else (days if ours < 3 else None)
+    if wait is None:
+        return None
+    if entries[-1][0].date() <= today - dt.timedelta(days=wait):
+        return "followup1" if ours <= 1 else "followup2"
+    return None
+
+
+def same_message(a: str, b: str) -> bool:
+    """Two copies of one message, ignoring how whitespace and line breaks were rendered."""
+    return " ".join((a or "").split()) == " ".join((b or "").split())

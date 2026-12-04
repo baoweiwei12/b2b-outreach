@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Outreach workbench",
-    "version": "0.4.5"
+    "version": "0.5.0"
   },
   "paths": {
     "/api/health": {
@@ -1788,6 +1788,14 @@
           "lead_status": {
             "type": "string",
             "title": "Lead Status"
+          },
+          "thread": {
+            "items": {
+              "$ref": "#/components/schemas/ThreadMsg"
+            },
+            "type": "array",
+            "title": "Thread",
+            "description": "Last messages with this lead, oldest first (waiting drafts only)"
           }
         },
         "type": "object",
@@ -1810,7 +1818,8 @@
           "business",
           "city",
           "hook",
-          "lead_status"
+          "lead_status",
+          "thread"
         ],
         "title": "DraftOut"
       },
@@ -1975,6 +1984,11 @@
             "type": "string",
             "title": "Youtube"
           },
+          "alibaba": {
+            "type": "string",
+            "title": "Alibaba",
+            "description": "Alibaba.com inquiry numbers (询价单号), space separated"
+          },
           "contact_name": {
             "type": "string",
             "title": "Contact Name"
@@ -2035,6 +2049,7 @@
           "facebook",
           "linkedin",
           "youtube",
+          "alibaba",
           "contact_name",
           "source",
           "product_fit",
@@ -2958,6 +2973,30 @@
           "left"
         ],
         "title": "Summary"
+      },
+      "ThreadMsg": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "title": "At"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "reply = they wrote; first | answer | followup1 | followup2 = we did"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "kind",
+          "text"
+        ],
+        "title": "ThreadMsg"
       },
       "TodoItem": {
         "properties": {

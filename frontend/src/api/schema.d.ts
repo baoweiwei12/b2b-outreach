@@ -436,6 +436,11 @@ export interface components {
             hook: string;
             /** Lead Status */
             lead_status: string;
+            /**
+             * Thread
+             * @description Last messages with this lead, oldest first (waiting drafts only)
+             */
+            thread: components["schemas"]["ThreadMsg"][];
         };
         /** DueItem */
         DueItem: {
@@ -504,6 +509,11 @@ export interface components {
             linkedin: string;
             /** Youtube */
             youtube: string;
+            /**
+             * Alibaba
+             * @description Alibaba.com inquiry numbers (询价单号), space separated
+             */
+            alibaba: string;
             /** Contact Name */
             contact_name: string;
             /** Source */
@@ -893,6 +903,18 @@ export interface components {
             left: {
                 [key: string]: number;
             };
+        };
+        /** ThreadMsg */
+        ThreadMsg: {
+            /** At */
+            at: string;
+            /**
+             * Kind
+             * @description reply = they wrote; first | answer | followup1 | followup2 = we did
+             */
+            kind: string;
+            /** Text */
+            text: string;
         };
         /** TodoItem */
         TodoItem: {

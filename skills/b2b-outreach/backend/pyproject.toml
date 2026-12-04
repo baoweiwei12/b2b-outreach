@@ -1,6 +1,6 @@
 [project]
 name = "outreach"
-version = "0.4.5"
+version = "0.5.0"
 description = "Local B2B outreach workbench: leads, drafts, approvals and the send log"
 readme = "README.md"
 requires-python = ">=3.11"

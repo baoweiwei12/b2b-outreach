@@ -1,9 +1,13 @@
 /** Display labels. Lead status labels come from /api/meta when it has loaded; these are the fallback. */
 
-export const CHANNELS = ["instagram", "email", "facebook", "linkedin"] as const;
+export const CHANNELS = ["instagram", "email", "facebook", "linkedin", "alibaba"] as const;
 
-export const CH: Record<string, string> = { instagram: "Instagram", email: "邮件", facebook: "Facebook", linkedin: "LinkedIn" };
-export const KIND: Record<string, string> = { first: "首次", followup1: "跟进 1", followup2: "跟进 2", reply: "对方回复" };
+export const CH: Record<string, string> = {
+  instagram: "Instagram", email: "邮件", facebook: "Facebook", linkedin: "LinkedIn", alibaba: "国际站询盘",
+};
+export const KIND: Record<string, string> = {
+  first: "首次", answer: "回复", followup1: "跟进 1", followup2: "跟进 2", reply: "对方回复",
+};
 
 export const ST_FALLBACK: Record<string, string> = {
   new: "新发现", qualified: "合格", skipped: "不合适", drafted: "已写稿", approved: "已批准", contacted: "已联系",

@@ -43,6 +43,12 @@ export function phraseGroups(campaign: string): PhraseGroup[] {
           keys: "reply replies huifu inbox 收件箱",
         },
         {
+          id: "inquiries",
+          text: "b2b-outreach 处理国际站询盘",
+          what: "读国际站后台的询盘：回复新询盘和新消息、跟进没回音的、给只收到模板的补答，草稿放到「待批准」",
+          keys: "alibaba inquiry xunpan guojizhan 询盘 国际站 阿里",
+        },
+        {
           id: "budget",
           text: `${c} 今天还能发多少？哪些客户该跟进了？`,
           what: "只查今天的额度和到期的跟进，不找客户、不发消息",

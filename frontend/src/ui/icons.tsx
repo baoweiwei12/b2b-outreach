@@ -289,6 +289,15 @@ export function ChannelIcon({ c, ...p }: IconProps & { c: string }) {
           <circle cx="5.4" cy="5.1" r=".8" fill="currentColor" />
         </Svg>
       );
+    case "alibaba":
+      // A speech bubble with a question: a buyer's inquiry.
+      return (
+        <Svg {...p}>
+          <path d="M3.5 2.75h9a1.75 1.75 0 0 1 1.75 1.75v5.5A1.75 1.75 0 0 1 12.5 11.75H8l-3.25 2.5v-2.5H3.5A1.75 1.75 0 0 1 1.75 10V4.5A1.75 1.75 0 0 1 3.5 2.75Z" {...stroke} />
+          <path d="M6.6 5.6a1.45 1.45 0 1 1 2 1.35c-.4.17-.6.45-.6.85v.2" {...stroke} />
+          <circle cx="8" cy="9.6" r=".7" fill="currentColor" />
+        </Svg>
+      );
     default:
       return (
         <Svg {...p}>
