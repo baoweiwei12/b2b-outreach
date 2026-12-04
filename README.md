@@ -149,7 +149,7 @@ npx skills add baoweiwei12/b2b-outreach -g
 - 它和你的 Chrome 是分开的，Instagram、Gmail、Facebook、LinkedIn、1688 要在里面各登录一次。如果 Claude 桌面应用浏览器面板的设置菜单里有导入选项，也可以从你的浏览器导入登录状态，只勾要用的网站。
 - 在新浏览器里第一次登录，平台可能会要你确认是不是本人或输验证码，这一步由你来完成。
 - 命令行里的 `claude` 没有内置浏览器，只能用 Claude in Chrome。
-- Codex 的内置浏览器做不了 1688 找货：助手一读页面内容，就被 Codex 自己的站点安全策略拦下（2026-12-04 实测），开权限也没用。Codex 里找 1688 要用上面的 Chrome DevTools MCP 连你自己的 Chrome，这也是 OpenAI 给的建议。
+- Codex 的内置浏览器做不了 1688 找货：助手一读页面内容，就被 Codex 自己的站点安全策略拦下（2026-12-04 实测），开权限也没用。Codex 里找 1688 要用上面的 Chrome DevTools MCP 连你自己的 Chrome，这也是 OpenAI 给的建议，2026-12-04 已在 Codex 里完整跑通。
 
 没说用哪个时，助手会用已经登录了所需账号的那个；Google Maps 和商家网站不用登录，哪个都行。除 Claude in Chrome 外，其他方式都还没在真实发送中验证过，第一次用时助手会逐步截图确认。
 

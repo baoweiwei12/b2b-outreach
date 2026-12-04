@@ -7,9 +7,9 @@ license: MIT (see LICENSE)
 # 1688 sourcing and quotes
 
 Status: search and detail-page reading verified on 2026-12-02 with Claude Code + Claude in Chrome (女士手提包,
-¥20–30). The quote command is tested. With Codex and other agents the quote command works the same; their
-browser steps (Codex through Chrome DevTools MCP) are not verified yet, and neither is the Claude desktop app's
-built-in browser.
+¥20–30); a full run verified on 2026-12-04 in Codex through Chrome DevTools MCP. The quote command is tested and
+works the same with any agent. Other agents' browser steps are not verified yet, and neither is the Claude desktop
+app's built-in browser.
 Update `references/1688.md` after each run with what actually happened.
 
 This skill reads 1688 and writes spreadsheets. It never orders, adds to cart, follows a shop, or messages a
@@ -56,7 +56,7 @@ Everything on 1688 happens in a browser signed in with the user's 1688 account, 
 - **The user's own Chrome**, usually already signed in to 1688:
   - Claude Code: Claude in Chrome (verified).
   - Codex and other agents: Chrome DevTools MCP connected to the user's running Chrome (`--autoConnect`), set
-    up as below. In Codex this is the only way. Codex's built-in browser cannot read 1688: its site-safety
+    up as below (verified in Codex). In Codex this is the only way. Codex's built-in browser cannot read 1688: its site-safety
     policy refuses before any permission prompt (tested 2026-12-04, through its Browser plugin and Computer Use
     alike), and on 2026-12-04 OpenAI told the user to use Chrome DevTools MCP for 1688 instead. So in Codex never
     open 1688 in the built-in browser or through Computer Use, not even to check the sign-in.
@@ -67,8 +67,8 @@ Everything on 1688 happens in a browser signed in with the user's 1688 account, 
   choosing 1688 only.
 
 Use the one the user asks for, otherwise the one signed in to 1688 (step 3 shows it), and keep to it for the
-whole run. Only Claude in Chrome is verified: with any other browser, go slowly the first time and check each step
-with a screenshot. With no browser tool, say so and stop: do not fetch 1688 with curl or scripts. Recipes and the
+whole run. Only Claude in Chrome and, in Codex, Chrome DevTools MCP are verified: with any other browser, go
+slowly the first time and check each step with a screenshot. With no browser tool, say so and stop: do not fetch 1688 with curl or scripts. Recipes and the
 tested page snippets are in `references/1688.md`.
 
 ### Chrome DevTools MCP (Codex)
