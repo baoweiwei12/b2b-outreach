@@ -134,13 +134,20 @@ npx skills add baoweiwei12/b2b-outreach -g
 **你自己的 Chrome**：已经登录好的账号直接能用。
 
 - **Claude Code**：安装 [Claude in Chrome](https://chromewebstore.google.com/detail/fcoeoabgfenejglbffodgkkbkcdhcgfn) 扩展，用和 Claude 相同的账号登录。这是目前实测过的方式。
-- **Codex 等其他助手**：给助手加一个能控制你正在用的 Chrome 的浏览器工具，比如 [Chrome DevTools MCP](https://developer.chrome.com/docs/devtools/agents/use-cases/auto-connect)（`--autoConnect`，需要 Chrome 144 以上，并在 `chrome://inspect/#remote-debugging` 打开远程调试）。
+- **Codex 等其他助手**：给助手加一个能控制你正在用的 Chrome 的浏览器工具，比如 [Chrome DevTools MCP](https://developer.chrome.com/docs/devtools/agents/use-cases/auto-connect)（需要 Node.js 和 Chrome 144 以上）。Codex 里这样装：
+
+  ```bash
+  codex mcp add chrome-devtools -- npx -y chrome-devtools-mcp@latest --autoConnect --no-usage-statistics
+  ```
+
+  再在 Chrome 里打开 `chrome://inspect/#remote-debugging` 开启远程调试，然后在 Codex 里新开一个对话。第一次连接时 Chrome 会弹窗问是否允许，点"允许"。不用自己记这些步骤，第一次让 Codex 跑 1688 时，它会一步步带你装好。
 
 **助手的内置浏览器**：Claude 桌面应用（Code 标签页）和 Codex 都自带一个浏览器，不占用你的 Chrome。
 
 - 它和你的 Chrome 是分开的，Instagram、Gmail、Facebook、LinkedIn、1688 要在里面各登录一次。如果 Claude 桌面应用浏览器面板的设置菜单里有导入选项，也可以从你的浏览器导入登录状态，只勾要用的网站。
 - 在新浏览器里第一次登录，平台可能会要你确认是不是本人或输验证码，这一步由你来完成。
 - 命令行里的 `claude` 没有内置浏览器，只能用 Claude in Chrome。
+- Codex 的内置浏览器做不了 1688 找货：助手一读页面内容，就被 Codex 自己的站点安全策略拦下（2026-12-04 实测），开权限也没用。Codex 里找 1688 要用上面的 Chrome DevTools MCP 连你自己的 Chrome，这也是 OpenAI 给的建议。
 
 没说用哪个时，助手会用已经登录了所需账号的那个；Google Maps 和商家网站不用登录，哪个都行。除 Claude in Chrome 外，其他方式都还没在真实发送中验证过，第一次用时助手会逐步截图确认。
 

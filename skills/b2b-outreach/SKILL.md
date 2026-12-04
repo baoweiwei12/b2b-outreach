@@ -70,10 +70,10 @@ Sourcing and sending run in a browser where the user is signed in to their accou
     This is the setup the recipes were verified with. If its tools fail to connect, ask the user to open Chrome
     and sign in to the Claude extension.
   - Codex and other agents: a browser MCP server that drives the user's running Chrome, such as Chrome DevTools
-    MCP with auto-connect (`npx chrome-devtools-mcp@latest --autoConnect`, Chrome 144 or later; the user turns on
-    remote debugging at `chrome://inspect/#remote-debugging` and clicks Allow when Chrome asks). Its tools map
-    onto the recipes: open a page, take a snapshot to find elements, click, type, press a key, screenshot,
-    `evaluate_script` for the JavaScript snippets.
+    MCP with auto-connect (`npx -y chrome-devtools-mcp@latest --autoConnect --no-usage-statistics`, Chrome 144
+    or later; the user turns on remote debugging at `chrome://inspect/#remote-debugging` and clicks Allow when
+    Chrome asks). Its tools map onto the recipes: open a page, take a snapshot to find elements, click, type,
+    press a key, screenshot, `evaluate_script` for the JavaScript snippets.
 - **The agent's built-in browser**, a separate browser inside the app with sign-ins of its own.
   - Claude desktop app (Code tab): the browser pane, `mcp__Claude_Browser__*`. `navigate` opens a URL (and the
     pane, if it is closed), `find` and `read_page` locate elements, `computer` clicks, types, presses keys and

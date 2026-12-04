@@ -1,6 +1,6 @@
 ---
 name: 1688-sourcing
-description: Finds products on 1688.com in a category and price range (for example 20-30 元的女士手提包) in a browser the user is signed in to (their own Chrome, or the agent's built-in browser), shortlists 20-30 relevant offers with their real wholesale price ladder, MOQ, shop ratings, material, size and colours, and turns them into two Excel files - an internal sheet with supplier prices, shops and 1688 links, and a customer quotation with marked-up prices in USD (or another currency) and no supplier details. Asks for the markup and exchange rate every run. Use when the user says 1688, 找货, 找品类, 选品, 找货源, 找供应商, 采购价, 报价单, 整理成报价单, 做个报价, sourcing, supplier search, product research or quotation from 1688.
+description: Finds products on 1688.com in a category and price range (for example 20-30 元的女士手提包) in a browser the user is signed in to (their own Chrome, or the Claude desktop app's built-in browser), shortlists 20-30 relevant offers with their real wholesale price ladder, MOQ, shop ratings, material, size and colours, and turns them into two Excel files - an internal sheet with supplier prices, shops and 1688 links, and a customer quotation with marked-up prices in USD (or another currency) and no supplier details. Asks for the markup and exchange rate every run. Use when the user says 1688, 找货, 找品类, 选品, 找货源, 找供应商, 采购价, 报价单, 整理成报价单, 做个报价, sourcing, supplier search, product research or quotation from 1688.
 license: MIT (see LICENSE)
 ---
 
@@ -8,7 +8,8 @@ license: MIT (see LICENSE)
 
 Status: search and detail-page reading verified on 2026-12-02 with Claude Code + Claude in Chrome (女士手提包,
 ¥20–30). The quote command is tested. With Codex and other agents the quote command works the same; their
-browser steps are not verified yet, and neither are the built-in browsers of the Claude desktop app and Codex.
+browser steps (Codex through Chrome DevTools MCP) are not verified yet, and neither is the Claude desktop app's
+built-in browser.
 Update `references/1688.md` after each run with what actually happened.
 
 This skill reads 1688 and writes spreadsheets. It never orders, adds to cart, follows a shop, or messages a
@@ -52,18 +53,70 @@ works from the command line.
 
 Everything on 1688 happens in a browser signed in with the user's 1688 account, one of:
 
-- **The user's own Chrome**: in Claude Code through Claude in Chrome (verified); with other agents through a
-  browser tool that drives the user's Chrome (Chrome DevTools MCP with `--autoConnect`).
-- **The agent's built-in browser**: the Claude desktop app's browser pane (`mcp__Claude_Browser__*`: `navigate`,
-  `find`, `computer`, `javascript_tool`, the same action names as the recipes) or Codex's built-in browser. The
-  user signs in to 1688 there once, themselves; 1688 often asks a new browser for a slider or an SMS code at
-  sign-in, and that is theirs to finish. Where the app offers to import a site's sign-in from the user's own
-  browser, the user can do that instead, choosing 1688 only.
+- **The user's own Chrome**, usually already signed in to 1688:
+  - Claude Code: Claude in Chrome (verified).
+  - Codex and other agents: Chrome DevTools MCP connected to the user's running Chrome (`--autoConnect`), set
+    up as below. In Codex this is the only way. Codex's built-in browser cannot read 1688: its site-safety
+    policy refuses before any permission prompt (tested 2026-12-04, through its Browser plugin and Computer Use
+    alike), and on 2026-12-04 OpenAI told the user to use Chrome DevTools MCP for 1688 instead. So in Codex never
+    open 1688 in the built-in browser or through Computer Use, not even to check the sign-in.
+- **The Claude desktop app's built-in browser**: the browser pane (`mcp__Claude_Browser__*`: `navigate`, `find`,
+  `computer`, `javascript_tool`, the same action names as the recipes). The user signs in to 1688 there once,
+  themselves; 1688 often asks a new browser for a slider or an SMS code at sign-in, and that is theirs to finish.
+  Where the app offers to import a site's sign-in from the user's own browser, the user can do that instead,
+  choosing 1688 only.
 
 Use the one the user asks for, otherwise the one signed in to 1688 (step 3 shows it), and keep to it for the
 whole run. Only Claude in Chrome is verified: with any other browser, go slowly the first time and check each step
 with a screenshot. With no browser tool, say so and stop: do not fetch 1688 with curl or scripts. Recipes and the
 tested page snippets are in `references/1688.md`.
+
+### Chrome DevTools MCP (Codex)
+
+**Is it there?** Tools from a `chrome-devtools` server (`list_pages`, `new_page`, `evaluate_script`) are listed.
+If they are, go to "First connection". If not, set it up with the user, one step at a time, waiting for each:
+
+1. **Requirements.** Node.js with npm (`node -v`, `npx -v`) and Google Chrome 144 or later (the user can check at
+   `chrome://version`). If Node.js is missing, ask the user to install the LTS version from nodejs.org (or
+   `brew install node`).
+2. **Add it to Codex.** This changes Codex's settings, so show the user the command, say what it does, and run it
+   only after they say yes (or they run it themselves):
+
+   ```bash
+   codex mcp add chrome-devtools -- npx -y chrome-devtools-mcp@latest --autoConnect --no-usage-statistics
+   ```
+
+   `--autoConnect` attaches to the Chrome the user already has open, with their sign-ins, instead of starting a
+   fresh one. `--no-usage-statistics` stops the server sending usage data to Google. The Codex app and the `codex`
+   CLI share this setting (`~/.codex/config.toml`).
+3. **Turn on remote debugging in Chrome.** The user opens `chrome://inspect/#remote-debugging` in their Chrome and
+   turns it on. Chrome must stay open during the run.
+4. **New chat.** MCP tools load when a chat starts: ask the user to start a new Codex chat and give the same
+   request again. Stop this chat here.
+
+**First connection.** Call `list_pages`. Chrome shows a dialog asking whether to allow the debugging connection:
+the user clicks Allow; never click it for them. If it fails:
+
+- Timeout: Chrome is not running, remote debugging is off, Allow was not clicked, or another tool holds the
+  connection.
+- macOS `Could not find DevToolsActivePort` or `EPERM`: the user gives the Codex app (or the terminal running
+  `codex`) access to Google Chrome in System Settings → Privacy & Security → Files & Folders, then try again.
+- Several Chrome profiles: it connects to the default one, so 1688 has to be signed in there.
+
+**Working in the user's Chrome.** The server sees every tab in that Chrome profile. Open your own tab with
+`new_page` (never with `isolatedContext`: that tab has no 1688 sign-in), work only in the tabs you opened, never
+read or touch the user's other tabs, and `close_page` yours at the end. The recipes map onto its tools: open a URL
+with `new_page` or `navigate_page` (with that tab's `pageId`), read the page with `take_snapshot`, screenshot
+with `take_screenshot`, run the snippets with `evaluate_script` (wrapper in `references/1688.md`). Do not use its
+performance or Lighthouse tools: they can send page addresses to Google.
+
+**When a browser tool refuses 1688.** A refusal from the browser tool itself (a site-safety or security-policy
+block, such as Codex's "The site safety gate did not grant access for https://www.1688.com") is final for that
+tool: stop, show the user the refusal word for word, and do not retry it through the same tool, scripts or curl,
+and never patch or reconfigure the agent's app to lift it. In Codex, if the built-in browser was already refused
+in this chat, tell the user that 1688 goes through Chrome DevTools MCP: set it up as above if it is missing, then
+continue in a new chat. Without a usable browser, the quote command still works on an `items.json` that already
+exists, and on products the user gives you themselves.
 
 ## A run
 
@@ -80,9 +133,9 @@ tested page snippets are in `references/1688.md`.
    - optional: the customer's name (goes on the quotation and its file name) and extra lines for under the table
      (`--terms`, e.g. lead time or validity, only as the user words them).
 2. **Folder.** `quote new <keywords>-<min>-<max>` and keep the printed path.
-3. **Check the browser.** Open `https://www.1688.com/`. A 登录 button where the account name should be, or prices
-   hidden behind 登录查看, means not signed in: ask the user to sign in in that tab (never type a password) and
-   wait.
+3. **Check the browser.** Open `https://www.1688.com/` in the browser chosen above (in Codex, a `new_page` through
+   Chrome DevTools MCP). A 登录 button where the account name should be, or prices hidden behind 登录查看, means
+   not signed in: ask the user to sign in in that tab (never type a password) and wait.
 4. **Search.** Open the search URL from `references/1688.md` with the keywords and range, scroll to the bottom,
    run the search snippet. Stop and ask the user if it returns `blocked`. Collect about three times the number of
    items wanted, page by page (`beginPage=2`, `3`), deduping by `offer_id`; two or three pages is usually plenty
