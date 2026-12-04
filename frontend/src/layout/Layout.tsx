@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { NavLink, Outlet, useBlocker, useLocation, useNavigate, type Location } from "react-router";
 import { ApiError } from "../api/client";
-import { useCampaigns, useDrafts, useOverview, useQuotes } from "../api/queries";
+import { useCampaigns, useDrafts, useMeta, useOverview, useQuotes } from "../api/queries";
 import { toDoc } from "../api/types";
 import { dirty } from "../lib/dirty";
 import { group } from "../lib/drafts";
@@ -10,6 +10,7 @@ import { useCampaign } from "../lib/hooks";
 import { MOD } from "../lib/ui";
 import { CommandMenu } from "../ui/CommandMenu";
 import { useConfirm } from "../ui/Confirm";
+import { UpdateDialog } from "../ui/UpdateDialog";
 import { CampaignIcon, ChatIcon, ChevronIcon, InboxIcon, QuoteIcon, SearchIcon, SlidersIcon, TodayIcon, UsersIcon } from "../ui/icons";
 
 const navCls = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : undefined);
@@ -76,6 +77,8 @@ export function Layout() {
   const drafts = useDrafts(campaign);
   const quotes = useQuotes();
   const [cmdk, setCmdk] = useState(false);
+  const [upd, setUpd] = useState(false);
+  const version = useMeta().data?.version;
 
   useEffect(() => {
     if (routeCampaign) rememberCampaign(routeCampaign);
@@ -207,6 +210,10 @@ export function Layout() {
           <div className="path" title={footPath}>
             {footPath}
           </div>
+          <button type="button" className="ver" onClick={() => setUpd(true)} title="查看如何更新">
+            <span className="tnum">{version ? `v${version}` : "版本…"}</span>
+            <span className="ver-link">更新</span>
+          </button>
         </div>
       </aside>
       <main className="main">
@@ -224,6 +231,7 @@ export function Layout() {
         </div>
       </main>
       <CommandMenu open={cmdk} onClose={() => setCmdk(false)} campaign={campaign} />
+      <UpdateDialog open={upd} onClose={() => setUpd(false)} version={version} />
     </div>
   );
 }

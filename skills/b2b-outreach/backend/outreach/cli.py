@@ -299,13 +299,15 @@ def port_in_use(port: int) -> bool:
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
-def workbench_running(port: int) -> bool:
+def running_workbench(port: int) -> str | None:
+    """The version of the workbench answering on this port ("" if it does not say), or None if none answers."""
     try:
         req = urllib.request.Request(f"http://127.0.0.1:{port}/api/health", headers={"Host": f"localhost:{port}"})
         with urllib.request.urlopen(req, timeout=1) as r:
-            return json.load(r).get("status") == "ok"
+            body = json.load(r)
     except Exception:
-        return False
+        return None
+    return str(body.get("version") or "") if body.get("status") == "ok" else None
 
 
 def cmd_serve(app: App, a) -> None:
@@ -315,8 +317,15 @@ def cmd_serve(app: App, a) -> None:
 
     url = f"http://localhost:{a.port}/"
     if port_in_use(a.port):
-        if workbench_running(a.port):
-            out(f"the workbench is already running: {url}")
+        running = running_workbench(a.port)
+        if running is not None:
+            if running == __version__:
+                out(f"the workbench is already running: {url}")
+            else:
+                # After an update the old server keeps answering until it is stopped.
+                out(f"workbench {running or '(unknown version)'} is running at {url}, but this is {__version__}. "
+                    f"To switch, stop the process listening on port {a.port} (lsof -ti tcp:{a.port}) "
+                    f"and run serve again.")
             if a.open:
                 webbrowser.open(url)
             return
@@ -385,8 +394,14 @@ def cmd_doctor(app: App, a) -> None:
     presets = docs.list_campaigns(s.presets_dir)
     out(f"info  campaigns: {', '.join(names) or 'none yet'}"
         + ("" if names else f" (create one: {launcher()} init <name>, or --from {' / '.join(presets) or '<campaign>'})"))
-    running = workbench_running(DEFAULT_PORT)
-    out(f"info  workbench {'running at http://localhost:%d/' % DEFAULT_PORT if running else 'not running'}")
+    running = running_workbench(DEFAULT_PORT)
+    if running is None:
+        out("info  workbench not running")
+    elif running == __version__:
+        out(f"info  workbench {running} running at http://localhost:{DEFAULT_PORT}/")
+    else:
+        out(f"info  workbench {running or '(unknown version)'} running at http://localhost:{DEFAULT_PORT}/, "
+            f"not this {__version__}: stop it and run serve again to switch")
     if problems:
         raise SystemExit(1)
 

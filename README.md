@@ -125,6 +125,8 @@ npx skills add baoweiwei12/b2b-outreach -g
 | Codex 插件 | `codex plugin marketplace upgrade baoweiwei12` |
 | `npx skills` | `npx skills update` |
 
+也可以直接跟助手说「b2b-outreach 更新到最新版」，它会按你的安装方式运行对应的命令。更新后要完全退出助手（⌘Q）再打开、开一个新对话，再让它启动工作台：旧版工作台还开着的话，它会先问你能不能关掉，再用新版启动。工作台左下角显示当前运行的版本号，点旁边的「更新」能看到上面这些命令，点一下就能复制。
+
 更新或卸载都不会动你的数据（见[数据与隐私](#数据与隐私)）。
 
 ### 浏览器

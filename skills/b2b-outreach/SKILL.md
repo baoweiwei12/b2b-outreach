@@ -1,6 +1,6 @@
 ---
 name: b2b-outreach
-description: Daily low-volume B2B prospecting and outreach in a browser the user is signed in to (their own Chrome, or the agent's built-in browser). Finds businesses on Google Maps, Instagram, Facebook, LinkedIn and YouTube, qualifies them against a campaign, drafts a personal DM or email per business from the campaign playbook, puts the batch on a local workbench page (localhost) where the user approves each message, sends only what was approved, and logs every touch so nobody is contacted twice. Also installs the tool on a new computer (初始化, 第一次用, 装一下) and sets up a campaign (products, region, playbook, channels, sender). Use when the user says 找客户, 开发客户, 今天的私信, 发开发信, 跟进客户, 发送今天批准的消息, 新建 campaign, 新产品线, 初始化, 安装, outreach, prospecting, lead gen, or names one of their campaigns.
+description: Daily low-volume B2B prospecting and outreach in a browser the user is signed in to (their own Chrome, or the agent's built-in browser). Finds businesses on Google Maps, Instagram, Facebook, LinkedIn and YouTube, qualifies them against a campaign, drafts a personal DM or email per business from the campaign playbook, puts the batch on a local workbench page (localhost) where the user approves each message, sends only what was approved, and logs every touch so nobody is contacted twice. Also installs the tool on a new computer (初始化, 第一次用, 装一下), updates it (更新, 升级) and sets up a campaign (products, region, playbook, channels, sender). Use when the user says 找客户, 开发客户, 今天的私信, 发开发信, 跟进客户, 发送今天批准的消息, 新建 campaign, 新产品线, 初始化, 安装, outreach, prospecting, lead gen, or names one of their campaigns.
 license: MIT (see LICENSE)
 ---
 
@@ -46,7 +46,9 @@ The workspace is personal and stays on this computer; updating or reinstalling t
 **Workbench:** `outreach serve` runs the page at `http://localhost:8765/` on this computer only. Start it in the
 background if your shell tool can keep a process running (Claude Code: Bash with `run_in_background`); otherwise
 ask the user to run `outreach serve --open` (full path) in a terminal window and leave it open. Running `serve`
-again while it is up just reports that it is running. Pages: `/c/<campaign>/today` (今日), `/approve` (待批准),
+again while it is up just reports that it is running. If it says a different version is running (the old one
+keeps answering after an update), ask the user, then stop that process (`lsof -ti tcp:8765` gives its PID) and run
+`serve` again; the sidebar shows the version the page is running. Pages: `/c/<campaign>/today` (今日), `/approve` (待批准),
 `/leads` (客户, `?lead=L0001` opens one), `/settings` (设置: what is still 待补充, and an editor for both docs).
 The user approves, edits and skips drafts there. `/quotes` (报价单) is not part of a campaign: it lists the quote
 runs the 1688-sourcing skill made, and there the user can take items out or back in, rebuild the two workbooks
@@ -127,6 +129,21 @@ password, so ask them to run those commands themselves if a command prompts.
 
 An old campaign kept in CSV files (`leads.csv`, `drafts.csv`, ...) is brought in once with
 `outreach migrate-csv <campaign>` after copying the files into `~/b2b-outreach/campaigns/<campaign>/`.
+
+## Updating
+
+When the user asks to update (更新, 升级, 更新到最新版), the path of this skill folder shows how it was installed:
+
+- under `~/.codex/plugins/cache/`: the Codex plugin. Run `codex plugin marketplace upgrade baoweiwei12 < /dev/null`
+  (it needs the network; approve it in Codex's sandbox if asked).
+- under `~/.claude/plugins/cache/`: the Claude Code plugin. Run `claude plugin marketplace update baoweiwei12`, then
+  `claude plugin update b2b-outreach@baoweiwei12`.
+- anywhere else: `npx skills update` if it was installed with `npx skills`; a copied folder is updated by copying
+  `skills/b2b-outreach` and `skills/1688-sourcing` again from the repository.
+
+Say which version it moved to. This chat keeps the old skill, so tell the user to quit the assistant completely
+(⌘Q), open it again, start a new chat and say 「b2b-outreach 启动工作台」: the new skill then restarts the
+workbench on the new version (see "Workbench" above for a workbench that is still the old one).
 
 ## Setting up a campaign
 

@@ -4,6 +4,8 @@
  * names the campaign shown in the sidebar, so the assistant never has to guess which one.
  */
 
+import { UPDATE_PHRASE } from "./update";
+
 export type Phrase = {
   id: string;
   /** The exact text that is copied. */
@@ -79,6 +81,12 @@ export function phraseGroups(campaign: string): PhraseGroup[] {
           text: "b2b-outreach 启动工作台",
           what: "工作台连不上时用：重新启动这个页面背后的服务",
           keys: "serve start workbench qidong 启动 连不上",
+        },
+        {
+          id: "update",
+          text: UPDATE_PHRASE,
+          what: "按你的安装方式更新插件。更新后要完全退出助手再打开、开新对话，再启动工作台",
+          keys: "update upgrade gengxin shengji 更新 升级 版本 version",
         },
         {
           id: "setup",

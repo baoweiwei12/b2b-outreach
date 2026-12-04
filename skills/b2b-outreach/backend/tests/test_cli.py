@@ -77,3 +77,31 @@ def test_presets_ship_with_the_skill_and_setup_checks_the_page(settings, capsys)
     (settings.frontend_dist / "index.html").write_text("<html></html>")
     out = run(capsys, "setup")
     assert "workbench page ok" in out and str(settings.home) in out
+
+
+def test_serve_reports_a_running_workbench_of_another_version(settings, capsys, monkeypatch):
+    from outreach import __version__, cli
+
+    monkeypatch.setattr(cli, "port_in_use", lambda port: True)
+    monkeypatch.setattr(cli, "running_workbench", lambda port: __version__)
+    assert "already running" in run(capsys, "serve", "--port", "8799")
+
+    monkeypatch.setattr(cli, "running_workbench", lambda port: "0.0.1")
+    out = run(capsys, "serve", "--port", "8799")
+    assert f"workbench 0.0.1 is running at http://localhost:8799/, but this is {__version__}" in out
+    assert "lsof -ti tcp:8799" in out
+
+    monkeypatch.setattr(cli, "running_workbench", lambda port: None)
+    with pytest.raises(SystemExit, match="taken by another program"):
+        main(["serve", "--port", "8799"])
+
+
+def test_doctor_names_the_running_workbench_version(settings, capsys, monkeypatch):
+    from outreach import cli
+
+    monkeypatch.setattr(cli, "running_workbench", lambda port: "0.0.1")
+    try:
+        main(["doctor"])
+    except SystemExit:
+        pass  # other checks may fail in the test environment; only the workbench line matters here
+    assert "workbench 0.0.1 running at http://localhost:8765/, not this" in capsys.readouterr().out

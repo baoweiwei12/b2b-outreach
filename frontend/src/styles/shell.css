@@ -185,6 +185,95 @@
   font: 10.5px/1.5 var(--mono);
   overflow-wrap: anywhere;
 }
+/* The running version; opens 更新 (how to update). */
+.ver {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin-left: -4px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--ink-4);
+  font: 11px/1.5 var(--mono);
+  cursor: pointer;
+  transition: color var(--t-fast);
+}
+.ver-link {
+  color: var(--ink-3);
+  font-family: var(--font);
+}
+.ver:hover,
+.ver:hover .ver-link {
+  color: var(--ink);
+}
+
+/* ---- 更新 dialog ------------------------------------------------------------------------------ */
+
+.dialog.upd {
+  width: min(600px, calc(100vw - 32px));
+}
+.upd .upd-h {
+  margin: 16px 0 6px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.upd .upd-list {
+  display: grid;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  list-style: none;
+}
+.upd .upd-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--t-fast);
+}
+.upd .upd-row:hover {
+  background: var(--s4);
+}
+.upd .upd-row:hover .prow-copy {
+  border-color: var(--line-3);
+  color: var(--ink);
+}
+.upd .upd-main {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.upd .upd-how {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.upd .upd-cmd {
+  color: var(--ink);
+  font: 12.5px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+.upd .upd-steps {
+  display: grid;
+  gap: 4px;
+  padding-left: 20px;
+  list-style: decimal;
+  color: var(--ink-3);
+  font-size: 13px;
+}
 
 /* ---- main panel ---------------------------------------------------------------------------- */
 
