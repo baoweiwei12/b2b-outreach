@@ -1,6 +1,6 @@
 ---
 name: 1688-sourcing
-description: Finds products on 1688.com in a category and price range through the user's own signed-in Chrome (for example 20-30 元的女士手提包), shortlists 20-30 relevant offers with their real wholesale price ladder, MOQ, shop ratings, material, size and colours, and turns them into two Excel files - an internal sheet with supplier prices, shops and 1688 links, and a customer quotation with marked-up prices in USD (or another currency) and no supplier details. Asks for the markup and exchange rate every run. Use when the user says 1688, 找货, 找品类, 选品, 找货源, 找供应商, 采购价, 报价单, 整理成报价单, 做个报价, sourcing, supplier search, product research or quotation from 1688.
+description: Finds products on 1688.com in a category and price range (for example 20-30 元的女士手提包) in a browser the user is signed in to (their own Chrome, or the agent's built-in browser), shortlists 20-30 relevant offers with their real wholesale price ladder, MOQ, shop ratings, material, size and colours, and turns them into two Excel files - an internal sheet with supplier prices, shops and 1688 links, and a customer quotation with marked-up prices in USD (or another currency) and no supplier details. Asks for the markup and exchange rate every run. Use when the user says 1688, 找货, 找品类, 选品, 找货源, 找供应商, 采购价, 报价单, 整理成报价单, 做个报价, sourcing, supplier search, product research or quotation from 1688.
 license: MIT (see LICENSE)
 ---
 
@@ -8,7 +8,8 @@ license: MIT (see LICENSE)
 
 Status: search and detail-page reading verified on 2026-12-02 with Claude Code + Claude in Chrome (女士手提包,
 ¥20–30). The quote command is tested. With Codex and other agents the quote command works the same; their
-browser steps are not verified yet. Update `references/1688.md` after each run with what actually happened.
+browser steps are not verified yet, and neither are the built-in browsers of the Claude desktop app and Codex.
+Update `references/1688.md` after each run with what actually happened.
 
 This skill reads 1688 and writes spreadsheets. It never orders, adds to cart, follows a shop, or messages a
 supplier.
@@ -49,9 +50,19 @@ works from the command line.
 
 ## Browser
 
-Everything on 1688 happens in the user's own Chrome, signed in with their account: in Claude Code through Claude
-in Chrome; with other agents through a browser tool that drives the user's Chrome (Chrome DevTools MCP with
-`--autoConnect`). With no browser tool, say so and stop: do not fetch 1688 with curl or scripts. Recipes and the
+Everything on 1688 happens in a browser signed in with the user's 1688 account, one of:
+
+- **The user's own Chrome**: in Claude Code through Claude in Chrome (verified); with other agents through a
+  browser tool that drives the user's Chrome (Chrome DevTools MCP with `--autoConnect`).
+- **The agent's built-in browser**: the Claude desktop app's browser pane (`mcp__Claude_Browser__*`: `navigate`,
+  `find`, `computer`, `javascript_tool`, the same action names as the recipes) or Codex's built-in browser. The
+  user signs in to 1688 there once, themselves; 1688 often asks a new browser for a slider or an SMS code at
+  sign-in, and that is theirs to finish. Where the app offers to import a site's sign-in from the user's own
+  browser, the user can do that instead, choosing 1688 only.
+
+Use the one the user asks for, otherwise the one signed in to 1688 (step 3 shows it), and keep to it for the
+whole run. Only Claude in Chrome is verified: with any other browser, go slowly the first time and check each step
+with a screenshot. With no browser tool, say so and stop: do not fetch 1688 with curl or scripts. Recipes and the
 tested page snippets are in `references/1688.md`.
 
 ## A run

@@ -4,7 +4,7 @@
 
 **给 AI 编程助手用的 B2B 客户开发与 1688 找货 skill**
 
-在你自己已登录的 Chrome 里找客户、写个性化开发信，每一条都由你在本地工作台批准后才发出；<br>
+在你已登录的浏览器里找客户、写个性化开发信，每一条都由你在本地工作台批准后才发出；<br>
 也能在 1688 按品类和价格找货，直接生成内部采购表和英文客户报价单。
 
 [![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbaoweiwei12%2Fb2b-outreach%2Fmain%2Fplugin.json&query=%24.version&label=version&color=5e6ad2)](plugin.json)
@@ -35,7 +35,7 @@
 - **每一条都由你批准。** 批准时会记下收件人、标题和正文的指纹，只有当天批准且之后没改过的消息才能发出去。命令行里故意没有批准命令，助手也不能替你点批准。
 - **少量。** 每个渠道每天有上限，默认合计 15 条，写在产品线的 `campaign.md` 里，可以自己改。
 - **不重复打扰。** 新客户按网站域名、Instagram、Facebook、LinkedIn、邮箱、电话、店名加城市查重；标成「勿再联系」后，这家不会再收到任何消息。
-- **你的账号，你来登录。** 所有操作都在你已登录的 Chrome 里进行。助手不输入密码，不处理验证码，遇到平台警告就停下。
+- **你的账号，你来登录。** 所有操作都在你已登录的浏览器里进行（你自己的 Chrome，或助手的内置浏览器）。助手不输入密码，不处理验证码，遇到平台警告就停下。
 - **数据只在你电脑上。** 客户、草稿和发送记录存在本地 SQLite 里，工作台只监听 `127.0.0.1`。
 
 ### 工作流程
@@ -71,7 +71,7 @@ flowchart LR
 | 需要 | 用途 | 安装 |
 |---|---|---|
 | [uv](https://docs.astral.sh/uv/) | 运行后端和报价单脚本，会自带 Python，依赖第一次运行时自动安装 | `brew install uv` |
-| Google Chrome 和一个浏览器工具 | 找客户、发消息、搜 1688 | 见下面的[浏览器](#浏览器) |
+| 一个浏览器工具 | 找客户、发消息、搜 1688 | 控制你的 Chrome，或用助手的内置浏览器，见下面的[浏览器](#浏览器) |
 | Node.js 22 以上 | 只有用 `npx skills` 安装时才需要 | `brew install node` |
 
 工作台页面已经构建好并随插件发布，使用时不需要 Node。
@@ -129,10 +129,20 @@ npx skills add baoweiwei12/b2b-outreach -g
 
 ### 浏览器
 
-找客户和发消息都在你自己的 Chrome 里进行，用的是你已经登录的账号，密码始终由你自己输入。
+找客户和发消息要在一个登录了你账号的浏览器里进行，密码始终由你自己输入。两种都可以：
+
+**你自己的 Chrome**：已经登录好的账号直接能用。
 
 - **Claude Code**：安装 [Claude in Chrome](https://chromewebstore.google.com/detail/fcoeoabgfenejglbffodgkkbkcdhcgfn) 扩展，用和 Claude 相同的账号登录。这是目前实测过的方式。
-- **Codex 等其他助手**：给助手加一个能控制你正在用的 Chrome 的浏览器工具，比如 [Chrome DevTools MCP](https://developer.chrome.com/docs/devtools/agents/use-cases/auto-connect)（`--autoConnect`，需要 Chrome 144 以上，并在 `chrome://inspect/#remote-debugging` 打开远程调试）。这条路还没在真实发送中验证过，第一次用时助手会逐步截图确认。
+- **Codex 等其他助手**：给助手加一个能控制你正在用的 Chrome 的浏览器工具，比如 [Chrome DevTools MCP](https://developer.chrome.com/docs/devtools/agents/use-cases/auto-connect)（`--autoConnect`，需要 Chrome 144 以上，并在 `chrome://inspect/#remote-debugging` 打开远程调试）。
+
+**助手的内置浏览器**：Claude 桌面应用（Code 标签页）和 Codex 都自带一个浏览器，不占用你的 Chrome。
+
+- 它和你的 Chrome 是分开的，Instagram、Gmail、Facebook、LinkedIn、1688 要在里面各登录一次。如果 Claude 桌面应用浏览器面板的设置菜单里有导入选项，也可以从你的浏览器导入登录状态，只勾要用的网站。
+- 在新浏览器里第一次登录，平台可能会要你确认是不是本人或输验证码，这一步由你来完成。
+- 命令行里的 `claude` 没有内置浏览器，只能用 Claude in Chrome。
+
+没说用哪个时，助手会用已经登录了所需账号的那个；Google Maps 和商家网站不用登录，哪个都行。除 Claude in Chrome 外，其他方式都还没在真实发送中验证过，第一次用时助手会逐步截图确认。
 
 没有浏览器工具时，命令行、工作台和写草稿照常能用，只是不能自动找客户和发送。
 
@@ -144,7 +154,7 @@ npx skills add baoweiwei12/b2b-outreach -g
 b2b-outreach 初始化
 ```
 
-助手会检查 uv、建好数据目录 `~/b2b-outreach`、启动工作台，帮你选一个产品线（可以从自带的 `beauty-equipment` 模板复制），再请你在 Chrome 里登录要用的账号。
+助手会检查 uv、建好数据目录 `~/b2b-outreach`、启动工作台，帮你选一个产品线（可以从自带的 `beauty-equipment` 模板复制），再请你在要用的浏览器里登录各个账号。
 
 之后用自然语言就行：
 
@@ -189,7 +199,7 @@ b2b-outreach 初始化
 ```
 
 1. **一次问齐。** 助手先问：搜什么、要多少款、加价多少、汇率多少、要不要放商品图、客户名称。加价和汇率每次都会问，不沿用上次的数。
-2. **搜索和筛选。** 在你的 Chrome 里搜 1688（翻 2–3 页），去掉品类不对、带别家品牌、价格不在区间的商品；同一家店最多 3 款，不放几乎一样的款，优先选评分高、有真实销量的店。
+2. **搜索和筛选。** 在你登录了 1688 的浏览器里搜索（翻 2–3 页），去掉品类不对、带别家品牌、价格不在区间的商品；同一家店最多 3 款，不放几乎一样的款，优先选评分高、有真实销量的店。
 3. **逐个核对。** 打开每个商品的详情页，核对价格阶梯、起批量、材质、尺寸、颜色和重量。
 4. **生成文件。** 在 `~/b2b-outreach/quotes/<日期>-<名称>/` 里生成两份 Excel：
 

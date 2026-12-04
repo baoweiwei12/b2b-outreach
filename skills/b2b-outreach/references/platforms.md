@@ -3,8 +3,9 @@
 Sections marked "verified" come from real runs. The rest is still general knowledge; replace it with what actually
 worked (search URLs, where the contact info sits, how the send button behaves, what limits showed up).
 
-The runs were recorded with Claude in Chrome, so the steps name its actions. With another browser tool use the
-equivalent (see "Browser" in SKILL.md): `navigate` = open the URL; `find` = search the page snapshot for the element;
+The runs were recorded with Claude in Chrome, so the steps name its actions. The Claude desktop app's built-in
+browser (`mcp__Claude_Browser__*`) has actions of the same names. With another browser tool use the equivalent
+(see "Browser" in SKILL.md): `navigate` = open the URL; `find` = search the page snapshot for the element;
 `computer` click / type / key = click / type / press; screenshot or zoom = screenshot; `javascript_tool` = run the
 snippet in the page (Chrome DevTools MCP: `evaluate_script`, as a function body). Coordinates differ with the window
 size, so locate elements again instead of reusing the numbers below.

@@ -1,6 +1,6 @@
 ---
 name: b2b-outreach
-description: Daily low-volume B2B prospecting and outreach through the user's own signed-in Chrome. Finds businesses on Google Maps, Instagram, Facebook, LinkedIn and YouTube, qualifies them against a campaign, drafts a personal DM or email per business from the campaign playbook, puts the batch on a local workbench page (localhost) where the user approves each message, sends only what was approved, and logs every touch so nobody is contacted twice. Also installs the tool on a new computer (初始化, 第一次用, 装一下) and sets up a campaign (products, region, playbook, channels, sender). Use when the user says 找客户, 开发客户, 今天的私信, 发开发信, 跟进客户, 发送今天批准的消息, 新建 campaign, 新产品线, 初始化, 安装, outreach, prospecting, lead gen, or names one of their campaigns.
+description: Daily low-volume B2B prospecting and outreach in a browser the user is signed in to (their own Chrome, or the agent's built-in browser). Finds businesses on Google Maps, Instagram, Facebook, LinkedIn and YouTube, qualifies them against a campaign, drafts a personal DM or email per business from the campaign playbook, puts the batch on a local workbench page (localhost) where the user approves each message, sends only what was approved, and logs every touch so nobody is contacted twice. Also installs the tool on a new computer (初始化, 第一次用, 装一下) and sets up a campaign (products, region, playbook, channels, sender). Use when the user says 找客户, 开发客户, 今天的私信, 发开发信, 跟进客户, 发送今天批准的消息, 新建 campaign, 新产品线, 初始化, 安装, outreach, prospecting, lead gen, or names one of their campaigns.
 license: MIT (see LICENSE)
 ---
 
@@ -8,9 +8,9 @@ license: MIT (see LICENSE)
 
 Status: Google Maps sourcing verified 2026-12-01; Instagram, Facebook, Gmail and LinkedIn (connection request
 with a note) sending verified 2026-12-02 with Claude Code + Claude in Chrome. With Codex and other agents the
-command line and workbench work the same; their browser steps are not verified yet. Instagram, Facebook and
-LinkedIn distributor sourcing are not verified yet. Update `references/platforms.md` after each run with what
-actually happened.
+command line and workbench work the same; their browser steps are not verified yet, and neither are the built-in
+browsers of the Claude desktop app and Codex. Instagram, Facebook and LinkedIn distributor sourcing are not
+verified yet. Update `references/platforms.md` after each run with what actually happened.
 
 This is a few-a-day, hand-quality workflow, not a mass sender. Volume is capped per day in the campaign file
 (about 10-15 messages in total). Every message goes out under the user's own name to a real person.
@@ -62,24 +62,39 @@ Facebook, LinkedIn, email, phone and name+city, which is what stops a business b
 
 ## Browser
 
-Sourcing and sending run in the user's own Chrome, where they are signed in to their accounts. Use the browser
-tool your agent has for that:
+Sourcing and sending run in a browser where the user is signed in to their accounts. Two kinds work:
 
-- **Claude Code:** Claude in Chrome (`mcp__claude-in-chrome__*`). Start with `tabs_context_mcp` with
-  `createIfEmpty`, then `navigate`, `find`, `computer` (click, type, key, screenshot, zoom), `javascript_tool`.
-  This is the setup the recipes were verified with. If its tools fail to connect, ask the user to open Chrome and
-  sign in to the Claude extension.
-- **Codex and other agents:** a browser MCP server that drives the user's running Chrome, such as Chrome
-  DevTools MCP with auto-connect (`npx chrome-devtools-mcp@latest --autoConnect`, Chrome 144 or later; the user
-  turns on remote debugging at `chrome://inspect/#remote-debugging` and clicks Allow when Chrome asks). Its tools
-  map onto the recipes: open a page, take a snapshot to find elements, click, type, press a key, screenshot,
-  `evaluate_script` for the JavaScript snippets. Not verified yet: on the first run, go slowly, check every step
-  with a screenshot, and write what worked into `references/platforms.md`.
-- **No browser tool:** `outreach`, the workbench and drafting still work, but sourcing and sending do not. Tell
-  the user what to connect; never fall back to fetching the sites with curl or scripts, and never ask the user to
-  share passwords or cookies.
+- **The user's own Chrome**, already signed in.
+  - Claude Code: Claude in Chrome (`mcp__claude-in-chrome__*`). Start with `tabs_context_mcp` with
+    `createIfEmpty`, then `navigate`, `find`, `computer` (click, type, key, screenshot, zoom), `javascript_tool`.
+    This is the setup the recipes were verified with. If its tools fail to connect, ask the user to open Chrome
+    and sign in to the Claude extension.
+  - Codex and other agents: a browser MCP server that drives the user's running Chrome, such as Chrome DevTools
+    MCP with auto-connect (`npx chrome-devtools-mcp@latest --autoConnect`, Chrome 144 or later; the user turns on
+    remote debugging at `chrome://inspect/#remote-debugging` and clicks Allow when Chrome asks). Its tools map
+    onto the recipes: open a page, take a snapshot to find elements, click, type, press a key, screenshot,
+    `evaluate_script` for the JavaScript snippets.
+- **The agent's built-in browser**, a separate browser inside the app with sign-ins of its own.
+  - Claude desktop app (Code tab): the browser pane, `mcp__Claude_Browser__*`. `navigate` opens a URL (and the
+    pane, if it is closed), `find` and `read_page` locate elements, `computer` clicks, types, presses keys and
+    takes screenshots, `javascript_tool` runs the snippets, `tabs_context` lists the open tabs.
+  - Codex: its built-in browser.
+  - Each channel has to be signed in there once, by the user, in that browser's window. Where the app offers to
+    import a site's sign-in from the user's own browser (the Claude pane's Browser settings menu), the user can do
+    that instead, choosing only the sites the run needs. A first sign-in from a new browser can bring up a "was
+    this you?" check or a code: stop and let the user finish it.
 
-A separate automation browser profile is not signed in; the user would have to sign in there themselves.
+**Which one.** The one the user asks for. Otherwise the one where the accounts the run needs are signed in (the
+browser check in daily run step 3 shows it); Google Maps and websites need no sign-in, so sourcing works in
+either. Send a whole batch from one browser: the sign-in check and the thread check (step 8) hold only for the
+browser they ran in.
+
+Only Claude in Chrome is verified. With any other browser, go slowly on the first run, check every step with a
+screenshot, and write what worked into `references/platforms.md`.
+
+**No browser tool:** `outreach`, the workbench and drafting still work, but sourcing and sending do not. Tell the
+user what to connect; never fall back to fetching the sites with curl or scripts, and never ask the user to share
+passwords or cookies with you.
 
 ## First-time setup (new computer or new colleague)
 
@@ -105,8 +120,8 @@ password, so ask them to run those commands themselves if a command prompts.
    - a new product line: "Setting up a campaign" below.
    Then fill the sender block (name, company, reply email, postal address) by asking the user, or let them fill
    it in the workbench under 设置.
-6. **Sign-ins.** Ask the user to sign in, in their own Chrome, to the channels they will use (Instagram, Gmail,
-   Facebook, LinkedIn). Check with the browser check in daily run step 3. Never type a password.
+6. **Sign-ins.** Ask the user to sign in, in the browser you will use (see "Browser"), to the channels they will
+   use (Instagram, Gmail, Facebook, LinkedIn). Check with the browser check in daily run step 3. Never type a password.
 7. **Report** in one short list: what is installed, where the data lives, the workbench link, the campaign, what
    is still 待补充 and which step it blocks, and which sign-ins are missing.
 
