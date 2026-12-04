@@ -51,6 +51,8 @@ again while it is up just reports that it is running. Pages: `/c/<campaign>/toda
 The user approves, edits and skips drafts there. `/quotes` (报价单) is not part of a campaign: it lists the quote
 runs the 1688-sourcing skill made, and there the user can take items out or back in, rebuild the two workbooks
 with another markup, rate, currency or customer (it runs that skill's `quote build`), and open the files.
+`/c/<campaign>/phrases` (常用语句) lists the instructions people give you most often, with the campaign filled in,
+for the user to copy and paste to you; the workbench never contacts you itself.
 **Approval happens only in the workbench, by the user's own click**: it records the time and a fingerprint of
 the exact recipient, subject and text; `ready` lists only drafts approved today and unchanged since; the command
 line has no approve command on purpose.

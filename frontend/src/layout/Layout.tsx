@@ -10,7 +10,7 @@ import { useCampaign } from "../lib/hooks";
 import { MOD } from "../lib/ui";
 import { CommandMenu } from "../ui/CommandMenu";
 import { useConfirm } from "../ui/Confirm";
-import { CampaignIcon, ChevronIcon, InboxIcon, QuoteIcon, SearchIcon, SlidersIcon, TodayIcon, UsersIcon } from "../ui/icons";
+import { CampaignIcon, ChatIcon, ChevronIcon, InboxIcon, QuoteIcon, SearchIcon, SlidersIcon, TodayIcon, UsersIcon } from "../ui/icons";
 
 const navCls = ({ isActive }: { isActive: boolean }) => (isActive ? "on" : undefined);
 /** The campaign in a /c/<campaign>/... path; "" elsewhere (报价单). */
@@ -188,6 +188,14 @@ export function Layout() {
             <span>报价单</span>
             <span className="count tnum">{quotes.data?.runs.length || ""}</span>
           </NavLink>
+          {campaign && (
+            <NavLink to={`${base}/phrases`} className={navCls}>
+              <ChatIcon />
+              <span>
+                <span className="nav-pre">常用</span>语句
+              </span>
+            </NavLink>
+          )}
         </nav>
         <div className="side-foot">
           <div className="sync">

@@ -14,6 +14,7 @@ import "./styles/approve.css";
 import "./styles/leads.css";
 import "./styles/settings.css";
 import "./styles/quotes.css";
+import "./styles/phrases.css";
 import { ConfirmProvider } from "./ui/Confirm";
 import { ToastProvider } from "./ui/Toast";
 

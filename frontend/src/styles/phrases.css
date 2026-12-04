@@ -1,0 +1,61 @@
+/* 常用语句: the 今日 inbox rows, as buttons that copy their text. */
+
+.phrases {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  padding: 20px 20px 32px;
+}
+.phrases > * {
+  max-width: 960px;
+}
+.prow {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.prow-text {
+  /* The copied text: kept as typed, Latin in the mono face like a command. */
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-weight: 450;
+}
+.prow-copy {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  color: var(--ink-3);
+  font-size: 12.5px;
+  white-space: nowrap;
+  transition:
+    color var(--t-fast),
+    border-color var(--t-fast),
+    background-color var(--t-fast);
+}
+.prow:hover .prow-copy {
+  border-color: var(--line-3);
+  color: var(--ink);
+}
+.prow-copy.done {
+  border-color: transparent;
+  background: rgb(76 183 130 / 0.12);
+  color: var(--st-green);
+}
+
+@media (max-width: 767px) {
+  /* Six tabs across a narrow window: 常用语句 becomes 语句. */
+  .nav .nav-pre {
+    display: none;
+  }
+  .phrases {
+    padding: 16px 12px 28px;
+  }
+}

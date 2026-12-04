@@ -3,6 +3,7 @@ import { Home, RouteError } from "./layout/Home";
 import { Layout } from "./layout/Layout";
 import { ApprovePage } from "./pages/Approve";
 import { LeadsPage } from "./pages/Leads";
+import { PhrasesPage } from "./pages/Phrases";
 import { QuotePage, QuotesPage } from "./pages/Quotes";
 import { SettingsPage } from "./pages/Settings";
 import { TodayPage } from "./pages/Today";
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
           { path: "approve", element: <ApprovePage /> },
           { path: "leads", element: <LeadsPage /> },
           { path: "settings", element: <SettingsPage /> },
+          { path: "phrases", element: <PhrasesPage /> },
         ],
       },
       {

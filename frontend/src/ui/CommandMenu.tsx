@@ -1,6 +1,6 @@
 /**
- * ⌘K: jump to a page, a campaign, a lead, a draft or a quote. Navigation only: nothing here
- * approves, skips or changes anything.
+ * ⌘K: jump to a page, a campaign, a lead, a draft or a quote, or copy a 常用语句. Navigation and the
+ * clipboard only: nothing here approves, skips or changes anything.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
@@ -9,17 +9,25 @@ import { group } from "../lib/drafts";
 import { cx } from "../lib/format";
 import { useStatusLabels } from "../lib/hooks";
 import { channelLabel } from "../lib/labels";
+import { phraseGroups } from "../lib/phrases";
 import { DRAFT_LABEL, draftKind } from "../lib/status";
+import { copyText } from "../lib/ui";
 import { DraftStatusIcon, LeadStatusIcon } from "./bits";
-import { CampaignIcon, InboxIcon, QuoteIcon, SlidersIcon, TodayIcon, UsersIcon } from "./icons";
+import { CampaignIcon, ChatIcon, CopyIcon, InboxIcon, QuoteIcon, SlidersIcon, TodayIcon, UsersIcon } from "./icons";
+import { useToast } from "./Toast";
 
-type Cmd = { id: string; group: string; label: string; hint?: string; icon: ReactNode; keys: string; path: string };
+/** A command opens `path`, or puts `copy` on the clipboard. */
+type Cmd = { id: string; group: string; label: string; hint?: string; icon: ReactNode; keys: string } & (
+  | { path: string; copy?: undefined }
+  | { copy: string; path?: undefined }
+);
 
 const PAGES: [string, string, string, ReactNode][] = [
   ["today", "今日", "today jinri home", <TodayIcon key="t" />],
   ["approve", "待批准", "approve drafts daipizhun inbox", <InboxIcon key="a" />],
   ["leads", "客户", "leads customers kehu", <UsersIcon key="l" />],
   ["settings", "设置", "settings docs shezhi campaign.md playbook.md", <SlidersIcon key="s" />],
+  ["phrases", "常用语句", "phrases prompts changyong yuju copy 复制 语句", <ChatIcon key="p" />],
 ];
 const MAX_PER_GROUP = 7;
 
@@ -39,6 +47,7 @@ export function CommandMenu({ open, onClose, campaign: c }: { open: boolean; onC
   const drafts = useDrafts(c).data;
   const quotes = useQuotes().data?.runs;
   const labels = useStatusLabels();
+  const toast = useToast();
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const [wasOpen, setWasOpen] = useState(open);
@@ -83,6 +92,13 @@ export function CommandMenu({ open, onClose, campaign: c }: { open: boolean; onC
     }
     if (tokens.length) {
       let n = 0;
+      for (const p of c ? phraseGroups(c).flatMap((g) => g.items) : []) {
+        if (n >= MAX_PER_GROUP) break;
+        if (!matches(`${p.text} ${p.what} ${p.keys} 复制 语句 copy`, tokens)) continue;
+        n++;
+        out.push({ id: `s-${p.id}`, group: "复制语句", label: p.text, hint: "回车复制", icon: <CopyIcon />, keys: p.keys, copy: p.text });
+      }
+      n = 0;
       for (const r of quotes ?? []) {
         if (n >= MAX_PER_GROUP) break;
         if (!matches(`${r.query} ${r.name} 报价单 quote`, tokens)) continue;
@@ -139,6 +155,14 @@ export function CommandMenu({ open, onClose, campaign: c }: { open: boolean; onC
 
   const run = (cmd: Cmd | undefined) => {
     if (!cmd) return;
+    if (cmd.copy !== undefined) {
+      const text = cmd.copy;
+      void copyText(text).then((ok) => {
+        onClose();
+        toast(ok ? `已复制：${text}` : "浏览器没让复制。请到「常用语句」页手动复制。", !ok);
+      });
+      return;
+    }
     onClose();
     navigate(cmd.path);
   };
@@ -163,7 +187,7 @@ export function CommandMenu({ open, onClose, campaign: c }: { open: boolean; onC
             ref={input}
             className="cmdk-input"
             value={q}
-            placeholder="跳转到页面、项目、客户、草稿或报价单…"
+            placeholder="跳转到页面、项目、客户、草稿或报价单，或搜索常用语句…"
             role="combobox"
             aria-expanded="true"
             aria-controls="cmdk-list"
